@@ -128,6 +128,27 @@
      alignment are separate decisions: the short box signals "six digits
      expected" while the box still starts at the card's spine. */
   --size-otp-field: 9rem;
+  /* Admin content-column cap. Lives on root, not inside the admin density
+     block below, despite reading like a density override: unlike the density
+     and text-size tokens (which hold genuinely different values per
+     context), this token has exactly one value ever defined -- 64rem -- so
+     scoping it to the admin subtree bought nothing and broke inheritance for
+     any consumer outside that subtree.
+     Root-caused via a computed-style probe: the toast admin override in
+     components.css (the toast-inner rule keyed on the admin data-layout
+     attribute) sits before the main element -- a sibling of the div that
+     attribute is set on, never its descendant -- so it could not inherit a
+     custom property scoped to that div. The var() reference resolved invalid
+     at computed-value time, so the declaration fell back to max-width's own
+     initial value (none), not the base 65ch rule. The has() selector lets a
+     rule look across the document to decide whether to match; it opens no
+     channel for the matched rule to read a custom property scoped to a
+     different element's subtree -- inheritance follows the DOM tree, has()
+     does not.
+     The prose-page admin rule in components.css is unaffected by the move:
+     root is an ancestor of everything, so it still resolves to 64rem there
+     exactly as before. */
+  --size-admin-content-max: 64rem;
   /* Auth hero mark: the page's only identity anchor (auth h1 is a step label,
      not a wordmark). With same_te_mark_*.svg cropped to its ink bounds the box
      IS the glyph, so this token is the painted glyph height. 3.75rem = 60px
@@ -164,9 +185,6 @@
     /* FU-21: brand-anchor page title, one compact step below the participant
        clamp(1.8rem,5vw,2.8rem) — present without spending the density budget. */
     --text-page-title: 1.75rem;
-    /* FU-21: admin content is forms/cards/tables, not prose — the 65ch reading
-       cap strands ~320px dead margin per side on data-dense screens. */
-    --size-admin-content-max: 64rem;
   }
 }
 
