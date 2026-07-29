@@ -1586,6 +1586,31 @@ fn render_cycle_ring(chain: &[AssignmentLink], cohort_num: usize, score: u32) ->
 
 // ── Swap form sub-component ────────────────────────────────────────────────────
 
+/// Which swap-form sender field the server rejected.
+#[derive(Clone, PartialEq)]
+enum SwapRejectedField {
+    SenderA,
+    SenderB,
+}
+
+/// Split a stripped server error into `(field, display_message)`.
+///
+/// The server encodes sender-not-found errors as `"field_key\u{1f}message"`.
+/// Returns `(Some(field), message)` for field-keyed errors; `(None, full_string)`
+/// for infra/db errors with no separator — those show on the banner only.
+fn parse_swap_field_error(stripped: &str) -> (Option<SwapRejectedField>, &str) {
+    if let Some((key, msg)) = stripped.split_once(FIELD_DISCRIMINANT_SEPARATOR) {
+        let field = match key {
+            "sender_a" => Some(SwapRejectedField::SenderA),
+            "sender_b" => Some(SwapRejectedField::SenderB),
+            _ => None,
+        };
+        (field, msg)
+    } else {
+        (None, stripped)
+    }
+}
+
 #[component]
 fn SwapFormSection(
     swap_action: ServerAction<SwapAssignment>,
@@ -1596,6 +1621,44 @@ fn SwapFormSection(
     let swap_pending = swap_action.pending();
     let options_a = links.clone();
     let options_b = links;
+
+    // INS-02: sender_a/sender_b never joined the discriminant-error contract
+    // (onboarding city/np_number, create-season signup/confirm deadline) —
+    // both selects pointed aria-describedby at the page banner with no local
+    // field-error echo. Mirrors onboarding.rs's RejectedField/Effect shape.
+    let (sender_a_error, set_sender_a_error) = signal(Option::<String>::None);
+    let (sender_b_error, set_sender_b_error) = signal(Option::<String>::None);
+
+    Effect::new(move |_| {
+        if let Some(result) = swap_action.value().get() {
+            match result {
+                Ok(()) => {
+                    set_sender_a_error.set(None);
+                    set_sender_b_error.set(None);
+                }
+                Err(e) => {
+                    let stripped = strip_server_error_prefix(&e);
+                    let (field, display_msg) = parse_swap_field_error(&stripped);
+                    let msg = display_msg.to_owned();
+                    match field {
+                        Some(SwapRejectedField::SenderA) => {
+                            set_sender_a_error.set(Some(msg));
+                            set_sender_b_error.set(None);
+                        }
+                        Some(SwapRejectedField::SenderB) => {
+                            set_sender_b_error.set(Some(msg));
+                            set_sender_a_error.set(None);
+                        }
+                        None => {
+                            set_sender_a_error.set(None);
+                            set_sender_b_error.set(None);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
     view! {
         <section data-testid="override-available">
             <h3 class="overline-label">{td!(Locale::uk, assignments_swap_title)}</h3>
@@ -1612,8 +1675,8 @@ fn SwapFormSection(
                         name="sender_a"
                         data-testid="sender-a-input"
                         required=true
-                        aria-invalid=move || swap_action.value().get().and_then(Result::err).map(|_| "true")
-                        aria-describedby="action-error"
+                        aria-invalid=move || sender_a_error.get().map(|_| "true")
+                        aria-describedby="sender-a-error"
                     >
                         <option value="">{td!(Locale::uk, assignments_select_sender)}</option>
                         {options_a
@@ -1625,6 +1688,14 @@ fn SwapFormSection(
                             })
                             .collect_view()}
                     </select>
+                    <p
+                        id="sender-a-error"
+                        class="field-error"
+                        aria-live="assertive"
+                        data-testid="sender-a-error"
+                    >
+                        {move || sender_a_error.get()}
+                    </p>
                 </div>
                 <div class="field">
                     <label class="field-label" for="sender-b">
@@ -1636,8 +1707,8 @@ fn SwapFormSection(
                         name="sender_b"
                         data-testid="sender-b-input"
                         required=true
-                        aria-invalid=move || swap_action.value().get().and_then(Result::err).map(|_| "true")
-                        aria-describedby="action-error"
+                        aria-invalid=move || sender_b_error.get().map(|_| "true")
+                        aria-describedby="sender-b-error"
                     >
                         <option value="">{td!(Locale::uk, assignments_select_sender)}</option>
                         {options_b

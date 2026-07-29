@@ -2,6 +2,10 @@ use leptos::prelude::*;
 
 #[cfg(feature = "ssr")]
 use crate::error::db_err;
+// Only referenced inside swap_assignment's ssr-gated body (unlike home.rs/
+// onboarding.rs, which also parse this separator in a client-compiled fn).
+#[cfg(feature = "ssr")]
+use crate::error::FIELD_DISCRIMINANT_SEPARATOR;
 
 // ── Types (shared between SSR and WASM) ──────────────────────────────────────
 
@@ -347,7 +351,11 @@ pub async fn swap_assignment(
     .await
     .map_err(db_err)?
     .ok_or_else(|| {
-        ServerFnError::new(td_string!(Locale::uk, assignments_error_sender_a_not_found))
+        ServerFnError::new(format!(
+            "sender_a{SEP}{msg}",
+            SEP = FIELD_DISCRIMINANT_SEPARATOR,
+            msg = td_string!(Locale::uk, assignments_error_sender_a_not_found),
+        ))
     })?;
 
     let rec_b = sqlx::query_scalar!(
@@ -359,7 +367,11 @@ pub async fn swap_assignment(
     .await
     .map_err(db_err)?
     .ok_or_else(|| {
-        ServerFnError::new(td_string!(Locale::uk, assignments_error_sender_b_not_found))
+        ServerFnError::new(format!(
+            "sender_b{SEP}{msg}",
+            SEP = FIELD_DISCRIMINANT_SEPARATOR,
+            msg = td_string!(Locale::uk, assignments_error_sender_b_not_found),
+        ))
     })?;
 
     // Perform swap.
