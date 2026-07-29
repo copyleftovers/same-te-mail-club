@@ -212,6 +212,22 @@
     min-height: var(--size-touch-target-lg);
   }
 
+  /* Radius follows layout ROLE, not component identity. A block button spans its
+     container, so it stacks directly against .field-input / .card (both
+     --radius-md) at identical width. A pill cap there costs r(1-pi/4) = 4.72px
+     of mean optical left inset versus 0.60px for --radius-md — a 4.12px
+     perceived margin error against a 16px spine — while at r/w <= 0.064 the cap
+     is a vestigial detail carrying no silhouette meaning (it earns its keep at
+     the r/w ~= 0.13-0.15 of badges and compact buttons, which keep the pill).
+     Affordance is carried by FILL, which has no geometric cost. Width and
+     radius are one decision, declared here together — never a call-site
+     w-full utility that leaves the shape unaware the element stopped being a
+     token and became a block. */
+  .btn[data-width="block"] {
+    width: 100%;
+    border-radius: var(--radius-md);
+  }
+
   a.btn {
     display: inline-flex;
     align-items: center;
@@ -238,6 +254,22 @@
 
   .btn-group .btn + .btn {
     margin-top: 0;
+  }
+
+  /* Direction axis on the existing primitive rather than a second grouping class.
+     A group whose content varies by state must DECLARE its axis and slot count:
+     left to inline flow, two inline-flex buttons in a block parent line-break on
+     text width, so a 3px label-length delta decided whether the meta actions
+     composed as one row or two — a composition that was a function of copy length
+     and locale, which no reviewer can hold in their head and no test asserts.
+     gap:0 is deliberate, not an omission: each .btn[data-variant="link"] pads its
+     14px of ink out to a 44px touch box, so stacked members already separate
+     their ink by 15+15 = 30px, landing on the 32px zone step for free. A declared
+     gap here would double-count padding that is already visible. */
+  .btn-group[data-direction="column"] {
+    flex-direction: column;
+    align-items: start;
+    gap: 0;
   }
 
   .field {
@@ -325,6 +357,19 @@
     text-align: start; /* RV-3: left-align error text regardless of parent centering (e.g. OTP field) */
   }
 
+  /* The .field-error <p> renders unconditionally at all 13 call sites so it can
+     host aria-live BEFORE content arrives. As an empty flex item it still
+     consumed its parent .field's 6px gap slot, making every field in the app 6px
+     taller than its content and the field→primary gap paint 38px — off the
+     12/20/32 scale by construction. Hiding the empty box removes the phantom
+     slot without touching the element: its id, aria-live, aria-describedby
+     target and test id all still render, and the rule stops matching the instant
+     content arrives, so it cannot suppress an announcement. Comments do not
+     defeat :empty, and Leptos renders a None child as nothing. */
+  .field-error:empty {
+    display: none;
+  }
+
   .field-input[type="tel"],
   .field-input[data-otp] {
     font-variant-numeric: tabular-nums;
@@ -332,6 +377,12 @@
   }
 
   .field-input[data-otp] {
+    /* Width and alignment are independent decisions. The short box signals "six
+       digits expected"; where the box STARTS is the spine's business, so the
+       width lives here as a token instead of a call-site mx-auto + max-w-[12ch]
+       that also centred it off the spine. text-align:center positions the DIGITS
+       inside the box — that was never the defect. */
+    width: var(--size-otp-field);
     text-align: center;
     font-size: var(--text-otp);
   }
@@ -1072,8 +1123,17 @@
     padding-inline: calc(var(--spacing) * 4);
     display: flex;
     flex-direction: column;
-    align-items: center;                   /* centers hero, heading, OTP, primary, link */
-    text-align: center;
+    /* One spine, two zones. Left-alignment is the DEFAULT here, not a per-element
+       claw-back: a label, input, error, action and back-link are all task
+       machinery, and task machinery is scanned down a single edge. Centering was
+       previously the default, so anything added without its own claw-back rule
+       inherited it — which is how one card came to carry three simultaneous
+       justifications. Centering is now granted only to the identity zone (the
+       hero mark and h1, each pinned below), and it earns that grant because the
+       header already carries a left-aligned mark ~200px above: centering is what
+       differentiates hero from chrome. */
+    align-items: stretch;
+    text-align: start;
   }
 
   /* Short/centered state: the card centers in T01's frame — mirrors
@@ -1086,6 +1146,13 @@
   .auth-card img {
     height: var(--size-auth-logo);
     width: auto;
+    /* Identity zone — one of only two centered elements on the card.
+       align-self is REQUIRED, not decorative: the card stretches its children,
+       and this <img> is a replaced element with width:auto plus a definite
+       height, so leaving it to align-items would put its aspect ratio at the
+       mercy of cross-axis stretch behaviour for replaced elements. Pinning
+       align-self:center both centres the mark and removes that stretch risk. */
+    align-self: center;
     margin-bottom: var(--density-space-lg);   /* identity → task group boundary (largest gap) */
   }
 
@@ -1098,6 +1165,7 @@
     line-height: 1.15;
     letter-spacing: -0.02em;
     color: var(--color-text);
+    text-align: center;                       /* identity zone — see .auth-card */
     margin-bottom: var(--density-space-md);   /* heading → field group boundary */
   }
 
@@ -1111,20 +1179,28 @@
     width: 100%;
   }
 
-  /* Fields stretch full card width; labels/inputs left-aligned for scannability
-     (overrides the card's text-center for the input rows). */
+  /* Fields stretch full card width. The text-align:start claw-back that used to
+     live here is gone — the card itself now defaults to start, so there is
+     nothing left to claw back. */
   .auth-card .field {
     width: 100%;
-    text-align: start;
   }
 
   /* Action-group rhythm: the primary button is the .field's next sibling INSIDE the
      form — .field + button DOES match there. Upgrade field→primary gap to lg to
-     bound the action group. (Primary→link gap stays the inline mt-(--density-space-sm)
-     on each back-button, which cannot be reached by adjacent-sibling from inside the form.) */
+     bound the action group. The primary→meta boundary is owned by
+     `.auth-card .btn-group { margin-top }` (the meta actions are a declared
+     column outside the form, so adjacent-sibling cannot reach them from inside
+     it); no auth element carries an inline vertical-margin utility. */
   .auth-card .field + button,
   .auth-card .field + .btn {
     margin-top: var(--density-space-lg);
+  }
+
+  /* Primary → meta-action boundary: ONE owner, auth scope only. Scoped to
+     .auth-card so it cannot reach the four admin/home .btn-group sites. */
+  .auth-card .btn-group {
+    margin-top: var(--density-space-md);
   }
 
   /* Step-4 context <p> sits in the task group, tight under the heading. */

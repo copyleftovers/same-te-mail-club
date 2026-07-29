@@ -101,6 +101,13 @@
   --size-empty-state: 12rem;
   --size-content-max: 28rem;
   --size-cycle-viz: 480px;
+  /* OTP field width: six digits at --text-otp (1.25rem) + 0.1em tracking +
+     input padding (2x 0.75rem) + 1.5px borders measures ~117px; 9rem leaves
+     comfortable slack without approaching the 28rem card. A token, not a
+     call-site max-w-[12ch] utility, because the field's width and its
+     alignment are separate decisions: the short box signals "six digits
+     expected" while the box still starts at the card's spine. */
+  --size-otp-field: 9rem;
   /* auth hero mark: the page's only identity anchor (auth h1 is a step label,
      not a wordmark). 5.5rem -> ~56px painted glyph at the SVG's measured 64%
      fill ratio = 2.15x the header chrome mark and just above the 44px primary
