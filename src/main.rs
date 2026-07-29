@@ -78,9 +78,15 @@ async fn main() {
 
     tracing::info!("listening on http://{}", &addr);
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
-    axum::serve(listener, app.into_make_service())
-        .await
-        .unwrap();
+    // with_connect_info: makes the TCP peer address available as
+    // `ConnectInfo<SocketAddr>` in request extensions — the IP-dimension OTP
+    // rate limit reads it from there (see `auth::extract_client_ip`).
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+    .unwrap();
 }
 
 #[cfg(not(feature = "ssr"))]
