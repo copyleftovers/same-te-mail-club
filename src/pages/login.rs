@@ -50,6 +50,12 @@ pub async fn request_otp(phone: String) -> Result<RequestOtpOutcome, ServerFnErr
         .ok_or_else(|| ServerFnError::new("no config in context"))?;
     let http_client = leptos::context::use_context::<reqwest::Client>()
         .ok_or_else(|| ServerFnError::new("no HTTP client in context"))?;
+    let parts = leptos::context::use_context::<http::request::Parts>()
+        .ok_or_else(|| ServerFnError::new("no request parts in context"))?;
+    // None only if ConnectInfo is unavailable (should not happen — main.rs
+    // always serves via into_make_service_with_connect_info). Degrades to
+    // phone-only rate limiting rather than failing the whole login flow.
+    let client_ip = auth::extract_client_ip(&parts);
 
     // Normalize — on format error, return AccountExists silently (no leakage)
     let Ok(normalized) = phone_mod::normalize(&phone) else {
@@ -71,6 +77,13 @@ pub async fn request_otp(phone: String) -> Result<RequestOtpOutcome, ServerFnErr
         RequestOtpOutcome::NewAccount
     };
 
+    // IP rate limit — silently return AccountExists on limit (mirrors phone tier)
+    if let Some(ip) = client_ip.as_deref()
+        && auth::check_otp_ip_rate_limit(&pool, ip).await.is_err()
+    {
+        return Ok(RequestOtpOutcome::AccountExists);
+    }
+
     // Rate limit — silently return AccountExists on limit to avoid enumeration
     if auth::check_otp_rate_limit(&pool, &normalized)
         .await
@@ -82,6 +95,12 @@ pub async fn request_otp(phone: String) -> Result<RequestOtpOutcome, ServerFnErr
     // Create OTP code (test mode returns "000000")
     let Ok(code) = auth::create_otp(&pool, &normalized).await else {
         return Ok(RequestOtpOutcome::AccountExists);
+    };
+
+    // Record the IP-dimension request (counts toward the IP rate limit)
+    let ip_request_id = match client_ip.as_deref() {
+        Some(ip) => auth::record_otp_ip_request(&pool, ip).await.ok(),
+        None => None,
     };
 
     // Send SMS (dry-run mode logs instead of sending)
@@ -98,6 +117,12 @@ pub async fn request_otp(phone: String) -> Result<RequestOtpOutcome, ServerFnErr
         )
         .execute(&pool)
         .await;
+
+        // Same reasoning for the IP dimension: an undelivered OTP must not
+        // consume an IP rate-limit slot either.
+        if let Some(id) = ip_request_id {
+            let _ = auth::delete_otp_ip_request(&pool, id).await;
+        }
 
         return Err(ServerFnError::new(td_string!(
             Locale::uk,
