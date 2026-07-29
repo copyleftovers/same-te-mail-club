@@ -1419,6 +1419,26 @@
     }
   }
 
+  /* The generic .btn:disabled treatment (opacity 0.45) dilutes whatever --btn-fg
+     already is. Every other variant's --btn-fg is white or --color-text (high
+     starting contrast), so the dilution still clears a legible floor. This
+     variant's --btn-fg is already --color-text-muted -- diluting it again
+     computes 2.07:1 (light) / 2.10:1 (dark) on --color-surface: below the >=3:1
+     floor disabled UI text still needs to be read (verified via oklch->sRGB->WCAG,
+     matching the .btn[aria-busy="true"] precedent above: opacity dilution on an
+     already-reduced foreground is not computed-safe, a solid fill is). Same fix
+     shape: skip the dilution for this variant only and keep --color-text-muted at
+     full opacity -- 7.02:1 light / 6.09:1 dark. cursor:not-allowed and
+     pointer-events:none (inherited from the generic rule; not redeclared here)
+     plus the resend button's own countdown copy still carry the disabled signal.
+     Higher specificity (.btn[data-variant="link"]:disabled, 3 selectors) than the
+     generic rule (.btn:disabled, 2) wins without !important. Filled variants
+     (primary/secondary/destructive) keep the generic opacity treatment untouched. */
+  .btn[data-variant="link"]:disabled,
+  .btn[data-variant="link"][aria-disabled="true"] {
+    opacity: 1;
+  }
+
   /* ── Skeleton ─────────────────────────────────────────────────── */
   .skeleton-line {
     background: oklch(from var(--color-border) l c h / 0.15);
