@@ -690,7 +690,7 @@ fn render_active_season(
             )}
 
             // Action buttons: launch, advance, cancel
-            <div class="flex flex-wrap items-start gap-(--density-space-sm) mt-(--density-space-md)" data-testid="season-action-buttons">
+            <div class="btn-group items-start mt-(--density-space-md)" data-testid="season-action-buttons">
                 // Launch — only when not yet launched and not terminal
                 {if !launched && !is_terminal {
                     view! {

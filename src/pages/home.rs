@@ -973,7 +973,7 @@ fn render_receipt_form(
 ) -> impl IntoView {
     view! {
         <section>
-            <h3>{td!(Locale::uk, home_confirm_receipt_heading)}</h3>
+            <h3 class="overline-label">{td!(Locale::uk, home_confirm_receipt_heading)}</h3>
 
             <leptos::form::ActionForm action=receipt_action>
                 <div class="field">
