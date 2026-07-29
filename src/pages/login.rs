@@ -912,12 +912,13 @@ fn LoginStepRouter(
             // Resend: re-dispatches request_action with the stored phone.
             // Disabled for 60s after every send (mirrors server 1/60s rate limit).
             // aria-live="polite" so the countdown does not interrupt the assertive OTP error region.
-            // Declared column, not inline flow: as bare inline-flex siblings these
+            // Declared row, not inline flow: as bare inline-flex siblings these
             // two line-broke on text width, so a 3px label-length delta decided
             // whether they composed as one row or two — and the cooldown→resend
             // label swap crossed exactly that threshold. The wrapper fixes the axis
-            // and the slot count, so state changes only substitute text.
-            <div class="btn-group" data-direction="column">
+            // and the slot count, so state changes only substitute text. Centred:
+            // the meta footer sits below the form's left spine, not on it.
+            <div class="btn-group" data-direction="row-centre">
                 <button
                     type="button"
                     class="btn"
@@ -1148,9 +1149,9 @@ where
             </button>
         </form>
         // Back button — lets user re-enter the code if they made a typo.
-        // Same declared column as the OTP step's meta actions, so the
+        // Same declared centred row as the OTP step's meta actions, so the
         // primary→meta boundary has one owner (.auth-card .btn-group).
-        <div class="btn-group" data-direction="column">
+        <div class="btn-group" data-direction="row-centre">
             <button
                 type="button"
                 class="btn"

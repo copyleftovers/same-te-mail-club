@@ -249,14 +249,22 @@
      text width, so a 3px label-length delta decided whether the meta actions
      composed as one row or two — a composition that was a function of copy length
      and locale, which no reviewer can hold in their head and no test asserts.
-     gap:0 is deliberate, not an omission: each .btn[data-variant="link"] pads its
-     14px of ink out to a 44px touch box, so stacked members already separate
-     their ink by 15+15 = 30px, landing on the 32px zone step for free. A declared
-     gap here would double-count padding that is already visible. */
-  .btn-group[data-direction="column"] {
-    flex-direction: column;
-    align-items: start;
-    gap: 0;
+
+     This axis is ONE CENTRED ROW, and centring is the invariant: state, label
+     length, locale and viewport may change the LINE COUNT, never the alignment.
+     .btn[data-variant="link"] carries padding-inline:0, so each box equals its
+     ink: measured 146px cooldown + 107px change-number = 253px, or 159 + 107 =
+     266px in the error state. With this 20px gap that is 273 / 286px against a
+     352px measure (66-79px slack) and against mobile's 343px (57-70px), so the
+     single row is stable in every state at both viewports with current copy.
+     wrap is therefore a safety net current content cannot reach; if a locale ever
+     overflows it degrades to centred rows rather than to a left-flushed stack.
+     The meta footer is one of the two elements exempt from the form's left spine
+     (the other is the identity zone) — it sits below the spine, not on it. */
+  .btn-group[data-direction="row-centre"] {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--density-space-md);
   }
 
   /* Fit axis — a second, orthogonal axis on the same primitive: it composes with
