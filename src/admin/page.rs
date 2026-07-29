@@ -1943,7 +1943,7 @@ fn InviteCodesSection(
                                                     .count();
                                                 view! {
                                                     <p
-                                                        class="text-sm text-(--color-text-muted)"
+                                                        class="text-[length:var(--text-secondary)] text-(--color-text-muted)"
                                                         data-testid="invite-code-filter-count"
                                                     >
                                                         {td!(Locale::uk, admin_invite_codes_filter_count, count = count)}

@@ -834,7 +834,7 @@ fn render_enrollment_open(
                                     <dd class="info-value">{branch_text}</dd>
                                 </div>
                             </dl>
-                            <p class="text-sm text-(--color-text-muted) mt-(--density-space-sm)">
+                            <p class="text-[length:var(--text-secondary)] text-(--color-text-muted) mt-(--density-space-sm)">
                                 {td!(Locale::uk, home_saved_address_note)}
                             </p>
                         </article>
