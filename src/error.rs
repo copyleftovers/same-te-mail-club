@@ -17,7 +17,8 @@ pub(crate) fn strip_server_error_prefix(e: &leptos::prelude::ServerFnError) -> S
 ///
 /// Shared wire-format contract between every server function that routes a
 /// validation error to one specific form field and the client-side parser
-/// that reads it back out: `pages::onboarding`, `pages::home`, `admin::season`.
+/// that reads it back out: `pages::onboarding`, `pages::home`, `admin::season`,
+/// `admin::assignments` (`sender_a`/`sender_b` swap-target fields).
 pub(crate) const FIELD_DISCRIMINANT_SEPARATOR: char = '\u{1f}';
 
 #[cfg(feature = "ssr")]
