@@ -96,10 +96,28 @@
   --size-touch-target: 2.75rem;
   --size-touch-target-lg: 3rem;
   --size-step-marker: 2.5rem;
-  --size-logo-height-header: 2.5rem;
+  /* Painted height of the header mark. same_te_mark_*.svg is cropped to its ink
+     bounds (viewBox 605 171 709 738, the window favicon.svg already ships on the
+     identical path), so the <img> box IS the glyph: this token is the painted
+     height, not a canvas height. 1.75rem preserves the 27.3px the former 2.5rem
+     painted through the 16:9 canvas (2.5 x 738/1080), so no capture changes size
+     — only the ink's left edge, which moves from +23px to the page inset.
+     --header-height is unaffected: max(1.75rem, 2.75rem) still resolves to the
+     touch target. */
+  --size-logo-height-header: 1.75rem;
   --size-textarea: 5.5rem;
   --size-empty-state: 12rem;
   --size-content-max: 28rem;
+  /* Maximum width of an action. Equals the auth card's inner width
+     (--size-content-max 28rem minus its 2 x spacing*4 padding = 26rem), so every
+     primary action in the app tops out at one number and the auth card's
+     already-416px buttons are unchanged by the cap. Deliberately NOT
+     --size-content-max, which already carries two unrelated jobs (the auth-card
+     envelope and the .empty-state-body reading cap). */
+  --size-action-max: 26rem;
+  /* Postcard stamp box: width; height follows from the 4/5 aspect (32 x 40px),
+     the proportion of a real postage stamp. */
+  --size-stamp: 2rem;
   --size-cycle-viz: 480px;
   /* OTP field width: six digits at --text-otp (1.25rem) + 0.1em tracking +
      input padding (2x 0.75rem) + 1.5px borders measures ~117px; 9rem leaves
@@ -108,19 +126,25 @@
      alignment are separate decisions: the short box signals "six digits
      expected" while the box still starts at the card's spine. */
   --size-otp-field: 9rem;
-  /* auth hero mark: the page's only identity anchor (auth h1 is a step label,
-     not a wordmark). 5.5rem -> ~56px painted glyph at the SVG's measured 64%
-     fill ratio = 2.15x the header chrome mark and just above the 44px primary
-     CTA, so the hero reads senior to the header instance instead of a
-     duplicate of it (AE-01). same_te_mark_*.svg is a 16:9 landscape viewBox,
-     so the rendered <img> box (width:auto) widens with height -- ~156px at
-     5.5rem, still well inside the mobile content column, no width pressure. */
-  --size-auth-logo: 5.5rem;
+  /* Auth hero mark: the page's only identity anchor (auth h1 is a step label,
+     not a wordmark). With same_te_mark_*.svg cropped to its ink bounds the box
+     IS the glyph, so this token is the painted glyph height. 3.75rem = 60px
+     preserves AE-01's rendered hero exactly (5.5rem x 738/1080 = 60.1px painted
+     through the former 16:9 canvas; measured 58px at the antialias threshold),
+     keeping it ~2.15x the header chrome mark and just above the 44px primary
+     CTA so the hero still reads senior to the header instance. The former
+     "widens with height, ~156px at 5.5rem" note no longer applies: the box is
+     now 0.96:1, so the hero is ~58px wide, not 156px. If AE-01 is ever re-tuned,
+     the correct conversion is new = old x 738/1080. */
+  --size-auth-logo: 3.75rem;
 
   /* Header height: the taller of the two things the header ever contains -- the
-     logo mark (--size-logo-height-header, 2.5rem) on unauthenticated pages, or
-     the logout/nav .btn / .header-nav-link (--size-touch-target, 2.75rem, the
-     a11y touch minimum) on authenticated pages -- plus top+bottom padding
+     logo mark (--size-logo-height-header, 1.75rem painted) on unauthenticated
+     pages, or the logout/nav .btn / .header-nav-link (--size-touch-target,
+     2.75rem, the a11y touch minimum) on authenticated pages. Since the mark was
+     cropped to its ink bounds the touch target always wins, so the bar is one
+     height on every page; the max() is retained as the stated invariant, not as
+     a live branch -- plus top+bottom padding
      (3*spacing each side = 6*spacing total) + 1px border. This is the SINGLE
      source of truth for header height: .app-header sets `height:
      var(--header-height)` and .page-frame subtracts the same token in its
