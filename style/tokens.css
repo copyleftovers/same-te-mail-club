@@ -108,6 +108,27 @@
   --size-textarea: 5.5rem;
   --size-empty-state: 12rem;
   --size-content-max: 28rem;
+  /* Auth card envelope. Inner content measure = 24rem - 2 x (spacing*4
+     padding) = 22rem = 352px. Derived from content need, not from a round
+     number: the widest auth label is 228px (name step) and the widest input
+     content is ~288px ("Іваненко Іван Іванович"), so 352px clears both.
+     Chosen over any other clearing value because it lands 9px from mobile's
+     343px content width, so desktop and mobile render ONE composition instead
+     of two -- the <p> and h1 line-wrapping that currently differs between
+     viewports converges. Replaces the auth card's use of --size-content-max
+     (28rem), which painted 416px controls to hold 162px of content (2.6x).
+     --size-content-max keeps its other two consumers (.card,
+     .empty-state-body) untouched. */
+  --size-auth-card: 24rem;
+  /* Participant-home content measure. Inner = 32rem - 2 x (spacing*4) = 480px.
+     .prose-page measures 9.94px per ch at --text-body, so the former 65ch
+     (646px) sat at the TOP of the 45-75ch readable band and made every control
+     in the column absurd; 480px is 48ch, inside the band, AND a sane control
+     width (it contains the retired 416px action envelope, so no control
+     shrinks), AND the width at which the postcard reaches 3/2 with a real
+     message area. ONE number replaces the two that caused the 230px
+     discrepancy between stacked siblings. */
+  --size-home-measure: 32rem;
   /* Maximum width of an action. Equals the auth card's inner width
      (--size-content-max 28rem minus its 2 x spacing*4 padding = 26rem), so every
      primary action in the app tops out at one number and the auth card's
