@@ -1853,31 +1853,35 @@ fn InviteCodesSection(
             </Suspense>
 
             // ── Generated code display ────────────────────────────────────────
+            // Canonical .info-list label/value pair (matches the distributor
+            // block below and RV-05 sitewide) — not an ad-hoc span pairing.
             <Show when=move || {
                 generate_invite_action.value().get().is_some_and(|r| r.is_ok())
             }>
-                <div
-                    class="flex items-center gap-(--density-space-sm) mt-(--density-space-sm)"
+                <dl
+                    class="info-list mt-(--density-space-sm)"
                     data-testid="generated-code-display"
                     role="status"
                     aria-live="polite"
                 >
-                    <span class="text-sm font-semibold">
-                        {td!(Locale::uk, admin_invite_codes_generated_label)}
-                    </span>
-                    <span
-                        class="invite-code-card-code"
-                        data-testid="generated-code-value"
-                    >
-                        {move || {
-                            generate_invite_action
-                                .value()
-                                .get()
-                                .and_then(Result::ok)
-                                .unwrap_or_default()
-                        }}
-                    </span>
-                </div>
+                    <div class="info-item">
+                        <dt class="info-label">
+                            {td!(Locale::uk, admin_invite_codes_generated_label)}
+                        </dt>
+                        <dd
+                            class="info-value invite-code-card-code"
+                            data-testid="generated-code-value"
+                        >
+                            {move || {
+                                generate_invite_action
+                                    .value()
+                                    .get()
+                                    .and_then(Result::ok)
+                                    .unwrap_or_default()
+                            }}
+                        </dd>
+                    </div>
+                </dl>
             </Show>
 
             // ── Invite code list subsection ───────────────────────────────────
