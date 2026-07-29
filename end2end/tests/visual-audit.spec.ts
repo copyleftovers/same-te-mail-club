@@ -40,9 +40,10 @@ import * as path from "path";
  *   SAMETE_TEST_MODE=true   — fixed OTP "000000", deadline gates bypassed
  *   SAMETE_SMS_DRY_RUN=true — SMS logged, not sent
  *
- * Geometric layout gate: every capture (recordScreenshot, the sole
- * page.screenshot site) is checked for page-level horizontal overflow and
- * elements exceeding the viewport before the shot is taken — see
+ * Geometric layout gate: every capture — recordScreenshot (full-page/
+ * viewport shots) and captureSection (element-locator crops), the two
+ * page.screenshot call sites — is checked for page-level horizontal overflow
+ * and elements exceeding the viewport before the shot is taken. See
  * assertNoGeometricDefects below for exactly what is and isn't checked.
  */
 
@@ -382,10 +383,16 @@ async function captureSection(
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await paintSettle(page);
   const filename = `${stateName}__${sectionTestid}.png`;
+  const relPath = `sections/${filename}`;
+  // Page-level checks (overflow, any element past the viewport) are about
+  // the PAGE this crop is taken from, not the cropped element itself — they
+  // apply just as much before an element-locator screenshot as before a
+  // full-page one, so the gate runs here too, not just in recordScreenshot.
+  await assertNoGeometricDefects(page, relPath);
   await page.getByTestId(sectionTestid).screenshot({
-    path: `screenshots/sections/${filename}`,
+    path: `screenshots/${relPath}`,
   });
-  addManifestEntry(`sections/${filename}`, stateName, "");
+  addManifestEntry(relPath, stateName, "");
 }
 
 // ── Directory creation + stale-file cleanup ────────────────────────────────────
