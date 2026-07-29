@@ -14,7 +14,7 @@ Six brand tokens. All values in oklch for perceptual uniformity; hex provided fo
 
 | Token | oklch | Hex | Origin |
 |-------|-------|-----|--------|
-| `--color-brand-orange` | `oklch(0.59 0.22 31)` | `#E22A12` | Brand orange, **contrast-corrected** from landing page `#FB4417` (fails WCAG AA on white at 3.53:1). INS-03 (2026-07-29): the prior corrected value (`oklch(0.63 0.22 31)`) computed 3.88:1 white-on-fill — FAIL — because its reference hex (`#D93A12`) never round-tripped to that oklch coordinate. Re-corrected to L=0.59, hex is an exact round-trip: computed 4.58:1. |
+| `--color-brand-orange` | `oklch(0.59 0.22 31)` | `#E22A12` | Brand orange, **contrast-corrected** from landing page `#FB4417` (fails WCAG AA on white at 3.53:1). INS-03 (2026-07-29): the prior corrected value (L=0.63, same chroma/hue) computed 3.88:1 white-on-fill — FAIL — because its reference hex never round-tripped to that oklch coordinate. Re-corrected to L=0.59, hex is an exact round-trip: computed 4.58:1. |
 | `--color-brand-pink` | `oklch(0.88 0.04 15)` | `#EED3D0` | Warm accent for dark surfaces |
 | `--color-brand-gray` | `oklch(0.45 0.01 250)` | `#51565B` | Body text on light surfaces; also the default `--color-border`. (Renders darker than the `#565656` approximation — relative luminance 0.091 — so white-on-gray badge text is 7.43:1, passing AA.) |
 | `--color-brand-blue` | `oklch(0.78 0.11 240)` | `#71C1F7` | Tags, focus rings, secondary accent on dark. INS-03: hex corrected to an exact round-trip (was `#8DC1FF`, off by ΔL 0.018/ΔH 13°). |

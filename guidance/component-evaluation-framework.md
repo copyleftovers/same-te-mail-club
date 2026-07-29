@@ -58,7 +58,7 @@ Would a screen reader user or low-vision user be blocked?
 
 | # | Criterion | Test |
 |---|-----------|------|
-| D1 | Accent contrast passes AA | `--color-brand-orange` is oklch(0.63 0.22 31), not original #FB4417. Grep to confirm |
+| D1 | Accent contrast passes AA | `--color-brand-orange` is oklch(0.59 0.22 31), not original #FB4417. Grep to confirm |
 | D2 | Error fields have ARIA | `field-error` elements have `aria-live="assertive"`. Error inputs have `aria-invalid`. Grep `src/` |
 | D3 | Reduced motion respected | `prefers-reduced-motion: reduce` disables transitions and hides grain |
 

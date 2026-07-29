@@ -65,7 +65,7 @@ Your CSS goes into:
 ```css
 @theme {
   /* Tier 1: raw tokens → generates utility classes */
-  --color-brand-orange: oklch(0.63 0.22 31);
+  --color-brand-orange: oklch(0.59 0.22 31);
   /* ... all raw tokens from design-system.md */
 }
 
