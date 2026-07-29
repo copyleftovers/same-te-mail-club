@@ -1,5 +1,5 @@
 import { execSync } from "child_process";
-import { type Page } from "@playwright/test";
+import { type Page, type Locator } from "@playwright/test";
 import { test, expect } from "./fixtures/cached-context";
 import { MailClubPage } from "./fixtures/mail_club_page";
 import {
@@ -123,10 +123,11 @@ async function recordScreenshot(
   relPath: string,
   stateId: string,
   route: string,
+  fullPage = true,
 ): Promise<void> {
   await page.setViewportSize(viewport);
   await paintSettle(page);
-  await page.screenshot({ path: `screenshots/${relPath}`, fullPage: true });
+  await page.screenshot({ path: `screenshots/${relPath}`, fullPage });
   addManifestEntry(relPath, stateId, route);
 }
 
@@ -179,6 +180,29 @@ async function captureElementState(
 
   // Reset to light.
   await page.emulateMedia({ colorScheme: "light" });
+}
+
+/**
+ * Capture focus-visible (and optionally hover) treatment for an interactive
+ * element: focus -> capture (`focus-${label}`) -> blur, then optionally
+ * hover -> capture (`hover-${label}`). `--btn-ring`/hover-filter can differ
+ * by variant (e.g. destructive vs primary), so callers pass a distinct label
+ * per element under test.
+ */
+async function captureFocusState(
+  page: Page,
+  locator: Locator,
+  stateName: string,
+  label: string,
+  options: { hover?: boolean } = {},
+): Promise<void> {
+  await locator.focus();
+  await captureElementState(page, stateName, `focus-${label}`);
+  await locator.blur();
+  if (options.hover) {
+    await locator.hover();
+    await captureElementState(page, stateName, `hover-${label}`);
+  }
 }
 
 /**
@@ -244,11 +268,14 @@ async function captureAboveFold(
     ["mobile", MOBILE_VIEWPORT],
     ["desktop", DESKTOP_VIEWPORT],
   ] as const) {
-    await page.setViewportSize(viewport);
-    await paintSettle(page);
-    const relPath = `above-fold/${name}__above-fold-${label}.png`;
-    await page.screenshot({ path: `screenshots/${relPath}`, fullPage: false });
-    addManifestEntry(relPath, stateId, route);
+    await recordScreenshot(
+      page,
+      viewport,
+      `above-fold/${name}__above-fold-${label}.png`,
+      stateId,
+      route,
+      false,
+    );
   }
 }
 
@@ -483,9 +510,7 @@ test.describe.serial("Visual Audit", () => {
     );
     await expect(page.getByTestId("otp-input")).toBeVisible();
     // ── CO-02: focus-visible on the OTP input ──
-    await page.getByTestId("otp-input").focus();
-    await captureElementState(page, "login-otp-step", "focus-otp-input");
-    await page.getByTestId("otp-input").blur();
+    await captureFocusState(page, page.getByTestId("otp-input"), "login-otp-step", "otp-input");
     await captureState(page, "login-otp-step", { stateId: "L5", route: "/login" });
     // ── L7 (login-otp-step-resend-cooldown) removed — identical to L5 ──
     // login.rs seeds a 60s cooldown the moment the OTP step activates, so the
@@ -545,13 +570,8 @@ test.describe.serial("Visual Audit", () => {
     await filterInput.fill("");
 
     // ── CO-02: focus-visible on an admin <select> and the filter input ──
-    await page.getByTestId("distributor-select").focus();
-    await captureElementState(page, "admin-invite-codes-populated", "focus-distributor-select");
-    await page.getByTestId("distributor-select").blur();
-
-    await filterInput.focus();
-    await captureElementState(page, "admin-invite-codes-populated", "focus-filter-input");
-    await filterInput.blur();
+    await captureFocusState(page, page.getByTestId("distributor-select"), "admin-invite-codes-populated", "distributor-select");
+    await captureFocusState(page, filterInput, "admin-invite-codes-populated", "filter-input");
 
     // ── CO-06: prefers-reduced-motion — grain overlay + transition suppression ──
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -561,17 +581,9 @@ test.describe.serial("Visual Audit", () => {
     // ── MO-01: toast lifecycle — appear, auto-dismiss ──
     // generate_invite_action fires admin_invite_codes_generated_toast (admin/page.rs:170-178).
     // [data-state="leaving"] is a genuine ~150ms real-time window (toast.rs:
-    // TOAST_EXIT_MS=3850ms .. TOAST_DISMISS_MS=4000ms). Attempted via page.clock
-    // (deterministic virtual-time control): a throwaway isolated probe confirmed
-    // the transition fires correctly on schedule, but the SAME technique proved
-    // unreliable once embedded after this test's longer preceding action sequence
-    // (distributor-select/filter focus, reduced-motion toggle) — the toast was
-    // fully dismissed (real time, not virtual) by the time the assertion ran,
-    // 3 attempts running. This is a test-harness timing gap, not a src/ defect —
-    // the underlying auto-dismiss mechanism is confirmed correct in isolation.
-    // Dropped the fragile mid-transition capture in favor of two robust checks:
-    // the toast appearing (reliable, confirmed every attempt) and it eventually
-    // clearing (no narrow-window race). Follow-up: `orchestration_log/reference/deferred_items.md`.
+    // TOAST_EXIT_MS=3850ms .. TOAST_DISMISS_MS=4000ms) — too narrow for this
+    // harness to land on deterministically. Two robust checks substitute: the
+    // toast appearing, and it eventually clearing (no narrow-window race).
     await triggerInviteCodeGeneration(page);
     const toast = page.getByTestId("toast");
     await expect(toast).toHaveAttribute("data-state", "visible");
@@ -797,12 +809,7 @@ test.describe.serial("Visual Audit", () => {
     await expect(page.getByTestId("cancel-confirmation")).toBeVisible();
     await captureSection(page, "admin-signup-phase", "cancel-confirmation");
     // ── CO-02/CO-03: destructive-variant focus ring (--color-badge-error) + hover ──
-    const cancelConfirmBtn = page.getByTestId("cancel-confirm-button");
-    await cancelConfirmBtn.focus();
-    await captureElementState(page, "admin-signup-phase", "focus-cancel-confirm-button");
-    await cancelConfirmBtn.blur();
-    await cancelConfirmBtn.hover();
-    await captureElementState(page, "admin-signup-phase", "hover-cancel-confirm-button");
+    await captureFocusState(page, page.getByTestId("cancel-confirm-button"), "admin-signup-phase", "cancel-confirm-button", { hover: true });
     await page.getByTestId("cancel-back-button").click();
     await expect(page.getByTestId("cancel-button")).toBeVisible();
   });
@@ -818,12 +825,7 @@ test.describe.serial("Visual Audit", () => {
     // ── CO-02/CO-03: primary-button focus ring + hover treatment ──
     // Captured here, not later — the next test clicks enroll-button, which
     // then disappears (HomeState transitions to Enrolled).
-    const enrollBtn = page.getByTestId("enroll-button");
-    await enrollBtn.focus();
-    await captureElementState(page, "home-enrollment-available", "focus-enroll-button");
-    await enrollBtn.blur();
-    await enrollBtn.hover();
-    await captureElementState(page, "home-enrollment-available", "hover-enroll-button");
+    await captureFocusState(page, page.getByTestId("enroll-button"), "home-enrollment-available", "enroll-button", { hover: true });
   });
 
   // ── Home: enrolled state ──────────────────────────────────────────────────────
