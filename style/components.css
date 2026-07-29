@@ -1769,9 +1769,14 @@
       font-size: var(--text-secondary);
     }
 
-    /* last column: actions — push to right edge */
+    /* last column: actions — push to right edge. white-space: normal resets
+       the desktop td:last-child nowrap rule (kept actions on one line in the
+       table layout) — at mobile this cell can also hold a multi-word
+       confirm-dialog prompt (deactivate-confirmation, cancel-confirmation),
+       which must wrap instead of forcing horizontal page overflow. */
     .data-table td:last-child {
       margin-left: auto;
+      white-space: normal;
     }
   }
 
