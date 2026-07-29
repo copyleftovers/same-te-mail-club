@@ -82,6 +82,8 @@
   "admin_page_title": "Керування клубом",
   "admin_pre_launch_participant_count": "Учасників у системі",
   "admin_not_received_label": "Не отримано: ",
+  "admin_not_received_reports_heading": "Хто саме та їхні коментарі:",
+  "admin_not_received_note_empty": "Без коментаря",
   "assignments_page_title": "Розподіл",
   "assignments_generate_description": "Створює пари відправник-отримувач із підтверджених учасників.",
   "assignments_regenerate_button": "Перегенерувати",

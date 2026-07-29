@@ -34,6 +34,10 @@ pub struct AdminSeason {
     pub confirmed_count: i64,
     /// Participants who actively reported they did not receive their package.
     pub not_received_count: i64,
+    /// Per-recipient detail behind `not_received_count` — who reported it and
+    /// their free-text note, if any (UX-01: the count alone gave the admin no
+    /// way to act on a report).
+    pub not_received_reports: Vec<NotReceivedReport>,
     /// True when at least one assignment row exists for this season.
     pub assignments_released: bool,
     // SMS target counts
@@ -41,6 +45,16 @@ pub struct AdminSeason {
     pub unnotified_sender_count: i64,
     pub unconfirmed_enrolled_count: i64,
     pub no_response_count: i64,
+}
+
+/// A single "package not received" report: which participant reported it and
+/// the free-text diagnostic note they wrote, if any.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct NotReceivedReport {
+    pub recipient_name: String,
+    /// Written by the recipient in `pages::home::confirm_receipt`; `None`
+    /// when they left the note blank.
+    pub note: Option<String>,
 }
 
 // ── SSR-only row types ─────────────────────────────────────────────────────────
@@ -57,6 +71,14 @@ struct AdminSeasonRow {
     confirmed_count: i64,
     not_received_count: i64,
     assignments_released: bool,
+}
+
+/// Private query row for `query_not_received_reports` — not exposed outside
+/// this module.
+#[cfg(feature = "ssr")]
+struct NotReceivedReportRow {
+    recipient_name: String,
+    note: Option<String>,
 }
 
 // ── SSR-only helpers ───────────────────────────────────────────────────────────
@@ -106,6 +128,42 @@ async fn query_sms_counts(
         unconfirmed_enrolled_count,
         no_response_count,
     ))
+}
+
+/// Query per-recipient "not received" reports for a season (UX-01).
+///
+/// Same `season_id` + `receipt_status = 'not_received'` predicate as
+/// `not_received_count` in the main season query above — the count and this
+/// list must never disagree on what counts as "not received".
+#[cfg(feature = "ssr")]
+async fn query_not_received_reports(
+    pool: &sqlx::PgPool,
+    season_id: uuid::Uuid,
+) -> Result<Vec<NotReceivedReport>, ServerFnError> {
+    let rows = sqlx::query_as!(
+        NotReceivedReportRow,
+        r#"
+        SELECT
+            u.name AS recipient_name,
+            a.receipt_note AS note
+        FROM assignments a
+        JOIN users u ON u.id = a.recipient_id
+        WHERE a.season_id = $1 AND a.receipt_status = 'not_received'
+        ORDER BY u.name
+        "#,
+        season_id,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(db_err)?;
+
+    Ok(rows
+        .into_iter()
+        .map(|r| NotReceivedReport {
+            recipient_name: r.recipient_name,
+            note: r.note,
+        })
+        .collect())
 }
 
 // ── Server function ────────────────────────────────────────────────────────────
@@ -174,6 +232,8 @@ pub async fn get_admin_state() -> Result<AdminState, ServerFnError> {
         no_response_count,
     ) = query_sms_counts(&pool, row.id).await?;
 
+    let not_received_reports = query_not_received_reports(&pool, row.id).await?;
+
     Ok(AdminState {
         season: Some(AdminSeason {
             id: row.id,
@@ -185,6 +245,7 @@ pub async fn get_admin_state() -> Result<AdminState, ServerFnError> {
             enrolled_count: row.enrolled_count,
             confirmed_count: row.confirmed_count,
             not_received_count: row.not_received_count,
+            not_received_reports,
             assignments_released: row.assignments_released,
             season_open_target_count,
             unnotified_sender_count,

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            u.name AS recipient_name,\n            a.receipt_note AS note\n        FROM assignments a\n        JOIN users u ON u.id = a.recipient_id\n        WHERE a.season_id = $1 AND a.receipt_status = 'not_received'\n        ORDER BY u.name\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recipient_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "note",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "0ec3b17b8374ab515fcc800673ee85c78b83577efa5c84d9d95f7127fa6ecec7"
+}

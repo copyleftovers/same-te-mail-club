@@ -555,6 +555,7 @@ fn render_active_season(
     let enrolled_count = season.enrolled_count;
     let confirmed_count = season.confirmed_count;
     let not_received_count = season.not_received_count;
+    let not_received_reports = season.not_received_reports.clone();
     let season_open_target_count = season.season_open_target_count;
     let unnotified_sender_count = season.unnotified_sender_count;
     let unconfirmed_enrolled_count = season.unconfirmed_enrolled_count;
@@ -636,10 +637,36 @@ fn render_active_season(
             // (the page-wide banner, distributor/state errors).
             {if not_received_count > 0 {
                 view! {
-                    <p class="alert" data-variant="attention" data-testid="not-received-alert">
-                        {t!(i18n, admin_not_received_label)}
-                        {not_received_count}
-                    </p>
+                    <div>
+                        <p class="alert" data-variant="attention" data-testid="not-received-alert">
+                            {t!(i18n, admin_not_received_label)}
+                            {not_received_count}
+                        </p>
+                        // Per-reporter drill-down (UX-01): the count alone gave
+                        // the admin no way to act on a report — name + the
+                        // free-text note the recipient wrote. Canonical
+                        // .info-list label:value shape, no new component class.
+                        <p class="text-[length:var(--text-secondary)] text-(--color-text-muted)">
+                            {t!(i18n, admin_not_received_reports_heading)}
+                        </p>
+                        <dl class="info-list" data-testid="not-received-reports">
+                            {not_received_reports.iter().map(|r| {
+                                let name = r.recipient_name.clone();
+                                let note = r.note.clone();
+                                view! {
+                                    <div class="info-item">
+                                        <dt class="info-label">{name}</dt>
+                                        <dd class="info-value" data-testid="not-received-report-note">
+                                            {match note {
+                                                Some(n) => n.into_any(),
+                                                None => t!(i18n, admin_not_received_note_empty).into_any(),
+                                            }}
+                                        </dd>
+                                    </div>
+                                }
+                            }).collect::<Vec<_>>()}
+                        </dl>
+                    </div>
                 }.into_any()
             } else {
                 ().into_any()
