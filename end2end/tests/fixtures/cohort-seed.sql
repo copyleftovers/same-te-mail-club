@@ -9,11 +9,16 @@
 --
 -- All IDs are deterministic fixed UUIDs so the ring ordering is stable.
 --
--- Idempotent (mirrors seed/test_admin.sql): every INSERT carries
--- ON CONFLICT DO NOTHING, so a re-run against the same sibling DB is a no-op.
--- The bare form (no conflict target) suppresses ANY unique violation — needed
--- because these tables have multiple unique constraints per row (users: PK id
--- + phone; assignments: generated PK + both UNIQUE season pairs).
+-- Idempotent (mirrors seed/test_admin.sql): every INSERT carries an explicit
+-- ON CONFLICT (<cols>) DO NOTHING, so a re-run against the same sibling DB is
+-- a no-op. Conflict targets, cited against migrations/20260314000002_create_tables.sql:
+--   users              -> (phone)                  line 3  (UNIQUE, matches seed/test_admin.sql:13 precedent)
+--   delivery_addresses -> (user_id)                 line 12 (PRIMARY KEY)
+--   seasons            -> (id)                      line 35 (PRIMARY KEY)
+--   enrollments        -> (user_id, season_id)       line 53 (PRIMARY KEY)
+--   assignments        -> (season_id, sender_id)      line 65 (UNIQUE; id is PK but is
+--                          gen_random_uuid()-generated and never supplied here, so it
+--                          can't arbitrate a re-run — (season_id, sender_id) can)
 
 -- 12 cohort participants
 INSERT INTO users (id, phone, name, role, status, onboarded, created_at) VALUES
@@ -29,7 +34,7 @@ INSERT INTO users (id, phone, name, role, status, onboarded, created_at) VALUES
   ('c0000000-0000-0000-0000-000000000010', '+380990000110', 'Артем-Олег Захаренко-Гаврилюк',             'participant', 'active', true, NOW()),
   ('c0000000-0000-0000-0000-000000000011', '+380990000111', 'Катерина-Людмила Дяченко-Руденко',          'participant', 'active', true, NOW()),
   ('c0000000-0000-0000-0000-000000000012', '+380990000112', 'Владислав-Ростислав Козаченко-Бабенко',     'participant', 'active', true, NOW())
-ON CONFLICT DO NOTHING;
+ON CONFLICT (phone) DO NOTHING;
 
 -- Delivery addresses (one per participant; nova_poshta_number is INTEGER)
 INSERT INTO delivery_addresses (user_id, nova_poshta_city, nova_poshta_number, updated_at) VALUES
@@ -45,7 +50,7 @@ INSERT INTO delivery_addresses (user_id, nova_poshta_city, nova_poshta_number, u
   ('c0000000-0000-0000-0000-000000000010', 'Чернівці',    6,   NOW()),
   ('c0000000-0000-0000-0000-000000000011', 'Житомир',     8,   NOW()),
   ('c0000000-0000-0000-0000-000000000012', 'Суми',        11,  NOW())
-ON CONFLICT DO NOTHING;
+ON CONFLICT (user_id) DO NOTHING;
 
 -- One season in the assignment phase.
 -- one_active_season partial index (phase NOT IN ('complete','cancelled')) allows
@@ -60,7 +65,7 @@ VALUES (
   NOW() - INTERVAL '1 hour',
   NOW() - INTERVAL '2 hours'
 )
-ON CONFLICT DO NOTHING;
+ON CONFLICT (id) DO NOTHING;
 
 -- 12 enrollment rows (all confirmed ready)
 INSERT INTO enrollments (user_id, season_id, confirmed_ready_at, created_at)
@@ -71,7 +76,7 @@ SELECT
   NOW() - INTERVAL '1 hour'
 FROM users
 WHERE id LIKE 'c0000000%'
-ON CONFLICT DO NOTHING;
+ON CONFLICT (user_id, season_id) DO NOTHING;
 
 -- 12-node ring: participant[i] sends to participant[i+1 mod 12]
 INSERT INTO assignments (season_id, sender_id, recipient_id, created_at) VALUES
@@ -87,4 +92,4 @@ INSERT INTO assignments (season_id, sender_id, recipient_id, created_at) VALUES
   ('a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000010', 'c0000000-0000-0000-0000-000000000011', NOW()),
   ('a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000011', 'c0000000-0000-0000-0000-000000000012', NOW()),
   ('a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000012', 'c0000000-0000-0000-0000-000000000001', NOW())
-ON CONFLICT DO NOTHING;
+ON CONFLICT (season_id, sender_id) DO NOTHING;
