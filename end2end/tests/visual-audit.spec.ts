@@ -297,11 +297,14 @@ test.beforeAll(() => {
 // (C-6) — pre-INS-01 baseline was 35 captureState + 6 captureElementState = 41
 // "states" × 4 base dirs (164) + 3 sections = 167. INS-01 adds 10
 // captureElementState calls (focus/hover/reduced-motion/toast) to the base
-// dirs, plus 3 new non-base-dir axes. Update these constants when adding or
-// removing capture calls.
+// dirs, plus 3 new non-base-dir axes. A later rebase onto main absorbed one
+// more captureElementState call (UX-02's "confirm-dialog" capture on
+// admin-participants-mixed-statuses) — verified empirically via grep count
+// (16 -> 17), not assumed. Update these constants when adding or removing
+// capture calls.
 
-const BASE_CAPTURE_COUNT_H1_PRESENT = 51; // 35 captureState + 16 captureElementState (6 baseline + 10 INS-01)
-const BASE_CAPTURE_COUNT_H1_SKIPPED = 50; // same, minus H1 (CO-12: skipped under mode=full)
+const BASE_CAPTURE_COUNT_H1_PRESENT = 52; // 35 captureState + 17 captureElementState (6 baseline + 10 INS-01 + 1 UX-02)
+const BASE_CAPTURE_COUNT_H1_SKIPPED = 51; // same, minus H1 (CO-12: skipped under mode=full)
 const EXPECTED_SECTIONS = 3;
 const EXPECTED_VIEWPORT_MATRIX = 8; // 4 states × {tablet, breakpoint}
 const EXPECTED_DPR2 = 2; // 2 states × 1 DPR-2 shot each
