@@ -55,12 +55,16 @@ const AUDIT_PHONES = {
   B: "+380680000003",
   C: "+380680000004",
   NEW: "+380680000005",
+  // SC-02: exact match required — src/sms.rs::TEST_FORCED_FAILURE_PHONE forces
+  // a deterministic send failure for this one phone, dry-run + test-mode only.
+  SENTINEL: "+380680000006",
 };
 
 const AUDIT_NAMES = {
   A: "Аудит Учасник А",
   B: "Аудит Учасник Б",
   C: "Аудит Учасник В",
+  SENTINEL: "Аудит Сигнальний Учасник",
 };
 
 // Long-content name and address for participant A — exercises text-overflow
@@ -80,7 +84,7 @@ const SEASON_THEME =
 
 // ── Invite codes captured during the run ──────────────────────────────────────
 
-const AUDIT_CODES = { A: "", B: "", C: "", NEW: "" };
+const AUDIT_CODES = { A: "", B: "", C: "", NEW: "", SENTINEL: "" };
 
 // ── Manifest accumulator ───────────────────────────────────────────────────────
 // Populated during capture calls; written to INDEX.md in afterAll.
@@ -421,10 +425,22 @@ test.beforeAll(() => {
 // unreachable by design — see the removal note in the Visual Audit block), so
 // captureState drops 35 -> 34. The captureElementState total is unchanged at 17:
 // H2b's enroll-button focus/hover call was relocated to H2a, not deleted.
+//
+// Capture-debt round: 51 -> 52. SC-02 (admin-sms-report-failure) adds one
+// captureState call — 34 -> 35 (verified via grep -c "await captureState(page").
+// captureElementState stays at 17, verified via manual runtime-invocation
+// count (10 direct captureElementState calls + 7 via captureFocusState — 3
+// focus-only + 2 focus+hover pairs — matches the prior documented 17
+// exactly, confirming the counting method; the toast leaving-frame capture
+// was investigated and NOT added — see the MO-01 comment above for why the
+// visual frame is uncapturable even though the DOM state is reachable).
+// EXPECTED_SECTIONS 3 -> 5: the SC-02 sms-report-failure crop and the
+// terminal-season create-form crop (season-cancelled) each add one section
+// (verified via grep -c "await captureSection(page").
 
-const BASE_CAPTURE_COUNT_H1_PRESENT = 51; // 34 captureState + 17 captureElementState (6 baseline + 10 INS-01 + 1 UX-02)
-const BASE_CAPTURE_COUNT_H1_SKIPPED = 50; // same, minus H1 (CO-12: skipped under mode=full)
-const EXPECTED_SECTIONS = 3;
+const BASE_CAPTURE_COUNT_H1_PRESENT = 52; // 35 captureState + 17 captureElementState
+const BASE_CAPTURE_COUNT_H1_SKIPPED = 51; // same, minus H1 (CO-12: skipped under mode=full)
+const EXPECTED_SECTIONS = 5;
 const EXPECTED_VIEWPORT_MATRIX = 8; // 4 states × {tablet, breakpoint}
 const EXPECTED_DPR2 = 2; // 2 states × 1 DPR-2 shot each
 const EXPECTED_ABOVE_FOLD = 4; // 2 states × {mobile, desktop}
@@ -641,6 +657,7 @@ test.describe.serial("Visual Audit", () => {
     AUDIT_CODES.B = await app.generateInviteCode();
     AUDIT_CODES.C = await app.generateInviteCode();
     AUDIT_CODES.NEW = await app.generateInviteCode();
+    AUDIT_CODES.SENTINEL = await app.generateInviteCode();
     expect(AUDIT_CODES.A.length).toBeGreaterThan(0);
   });
 
@@ -913,6 +930,45 @@ test.describe.serial("Visual Audit", () => {
     await captureFocusState(page, page.getByTestId("cancel-confirm-button"), "admin-signup-phase", "cancel-confirm-button", { hover: true });
     await page.getByTestId("cancel-back-button").click();
     await expect(page.getByTestId("cancel-button")).toBeVisible();
+  });
+
+  // ── Admin: SMS report with a delivery failure (SC-02) ────────────────────────
+  //
+  // report.failed drives `.badge[data-status="error"]` on the SMS-report's
+  // failed-count badge (admin/page.rs render_sms_report_inline). That value is
+  // the in-memory Action::value() of THIS request/response — nothing persists
+  // it anywhere — so seeding a DB row (the mechanism the cohort pass uses)
+  // cannot reproduce this state: there is no row to seed. The only honest
+  // trigger is a genuine send_sms() failure. Dry-run (the only mode this
+  // harness runs under) always returns Ok — see src/sms.rs send_sms(). A
+  // dedicated test-mode sentinel phone (sms::TEST_FORCED_FAILURE_PHONE,
+  // gated on SAMETE_TEST_MODE so it can never fire outside this harness)
+  // forces exactly one deterministic failure, mirroring the existing
+  // fixed-OTP test-mode sentinel in auth.rs.
+  //
+  // Registered here (after the signup-phase capture, not earlier alongside
+  // A/B/C) to keep the footprint to captures taken from this point forward.
+  // The sentinel never enrolls in any season, so it never touches
+  // assignment/cycle generation. send-season-open-button is visible only
+  // during Phase::Enrollment (admin/page.rs render_phase_sms) — the season
+  // is still in that phase here, before the "confirm phase" advance below.
+
+  test("setup — register sentinel participant for SMS-failure capture", async ({ page }) => {
+    const app = new MailClubPage(page);
+    await app.selfRegister(AUDIT_PHONES.SENTINEL, AUDIT_CODES.SENTINEL, AUDIT_NAMES.SENTINEL);
+    await app.completeOnboarding("Київ", "1");
+  });
+
+  test("capture admin — SMS report with delivery failure (season-open target)", async ({ page }) => {
+    const app = new MailClubPage(page);
+    await app.login(ADMIN_PHONE);
+    await app.triggerSms("season-open");
+    await expect(page.getByTestId("sms-failed-confirmation")).toHaveAttribute(
+      "data-status",
+      "error",
+    );
+    await captureState(page, "admin-sms-report-failure", { stateId: "SC-02", route: "/admin" });
+    await captureSection(page, "admin-sms-report-failure", "sms-report");
   });
 
   // ── H2b REMOVED: the fresh-address enrollment arm is unreachable by design ────

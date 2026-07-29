@@ -194,7 +194,7 @@ pub async fn send_season_open_sms() -> Result<SmsReport, ServerFnError> {
     let mut failed_phones: Vec<String> = Vec::new();
 
     for target in targets {
-        match sms::send_sms(&config, &http_client, &target.phone, message).await {
+        match sms::send_notification_sms(&config, &http_client, &target.phone, message).await {
             Ok(()) => notified_user_ids.push(target.user_id),
             Err(e) => {
                 tracing::warn!(phone = %target.phone, error = %e, "SMS send failed");
@@ -286,7 +286,7 @@ pub async fn send_assignment_sms() -> Result<SmsReport, ServerFnError> {
     let mut failed_phones: Vec<String> = Vec::new();
 
     for target in targets {
-        match sms::send_sms(&config, &http_client, &target.phone, message).await {
+        match sms::send_notification_sms(&config, &http_client, &target.phone, message).await {
             Ok(()) => notified_assignment_ids.push(target.id),
             Err(e) => {
                 tracing::warn!(phone = %target.phone, error = %e, "SMS send failed");
@@ -381,7 +381,7 @@ pub async fn send_confirm_nudge_sms() -> Result<SmsReport, ServerFnError> {
     let mut failed_phones: Vec<String> = Vec::new();
 
     for target in targets {
-        match sms::send_sms(&config, &http_client, &target.phone, &message).await {
+        match sms::send_notification_sms(&config, &http_client, &target.phone, &message).await {
             Ok(()) => nudged_user_ids.push(target.user_id),
             Err(e) => {
                 tracing::warn!(phone = %target.phone, error = %e, "SMS send failed");
@@ -468,7 +468,7 @@ pub async fn send_receipt_nudge_sms() -> Result<SmsReport, ServerFnError> {
     let mut failed_phones: Vec<String> = Vec::new();
 
     for target in targets {
-        match sms::send_sms(&config, &http_client, &target.phone, message).await {
+        match sms::send_notification_sms(&config, &http_client, &target.phone, message).await {
             Ok(()) => nudged_assignment_ids.push(target.id),
             Err(e) => {
                 tracing::warn!(phone = %target.phone, error = %e, "SMS send failed");

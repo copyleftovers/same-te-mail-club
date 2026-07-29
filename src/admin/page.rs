@@ -1057,7 +1057,7 @@ fn render_sms_report_inline(
                         <span class="badge" data-status="active" data-testid="sms-sent-confirmation">
                             {td!(Locale::uk, sms_sent_label)} {report.sent}
                         </span>
-                        <span class="badge" data-status=failed_status>
+                        <span class="badge" data-status=failed_status data-testid="sms-failed-confirmation">
                             {td!(Locale::uk, sms_failed_label)} {report.failed}
                         </span>
                     </div>

@@ -6,6 +6,23 @@ const TURBOSMS_SEND_URL: &str = "https://api.turbosms.ua/message/send.json";
 const RETRY_DELAY: Duration = Duration::from_secs(1);
 const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// Sentinel phone that forces a deterministic send failure in dry-run mode,
+/// gated on `SAMETE_TEST_MODE` so it can never fire outside the E2E harness.
+///
+/// Dry-run (the only mode any test suite runs under) always returns `Ok` —
+/// there is no way to observe the app's failed-send UI
+/// (`.badge[data-status="error"]` on the SMS report, reachable in production
+/// on a genuine `TurboSMS` error) without a hook. Mirrors the fixed-OTP
+/// test-mode sentinel in `auth.rs`. Kept EXACTLY in sync with
+/// `end2end/tests/visual-audit.spec.ts` (`AUDIT_PHONES.SENTINEL`).
+///
+/// Applied only in [`send_notification_sms`], NOT in [`send_sms`] itself:
+/// `send_sms` is also the OTP-delivery primitive (`pages/login.rs`), and the
+/// sentinel participant must be able to complete their OWN registration OTP
+/// on this same phone — only admin-triggered batch notifications should see
+/// the forced failure.
+pub const TEST_FORCED_FAILURE_PHONE: &str = "+380680000006";
+
 /// Build a shared HTTP client for SMS delivery.
 ///
 /// Called once at startup. The returned client enforces a 10-second timeout
@@ -63,6 +80,39 @@ pub async fn send_sms(
         }
         Err(e) => Err(e),
     }
+}
+
+/// Send an admin-triggered batch notification (season-open, assignment,
+/// confirm-nudge, receipt-nudge) — thin wrapper over [`send_sms`] that
+/// additionally honors [`TEST_FORCED_FAILURE_PHONE`] in dry-run + test mode.
+///
+/// Deliberately NOT applied inside `send_sms` itself: OTP delivery
+/// (`pages/login.rs`) calls `send_sms` directly and must succeed for the
+/// sentinel phone too, so its own registration OTP isn't blocked by the
+/// same hook used to test the failed-notification UI.
+///
+/// # Errors
+///
+/// Same as [`send_sms`], plus the forced sentinel failure.
+pub async fn send_notification_sms(
+    config: &Config,
+    client: &reqwest::Client,
+    phone: &str,
+    message: &str,
+) -> Result<(), SmsError> {
+    if config.sms_dry_run
+        && phone == TEST_FORCED_FAILURE_PHONE
+        && std::env::var("SAMETE_TEST_MODE").as_deref() == Ok("true")
+    {
+        tracing::info!(
+            phone = phone,
+            "[DRY RUN] forced failure (test-mode sentinel phone)"
+        );
+        return Err(SmsError::ApiError(
+            "simulated failure (test-mode sentinel phone)".to_owned(),
+        ));
+    }
+    send_sms(config, client, phone, message).await
 }
 
 /// Execute a single POST to `TurboSMS` and validate the response.
