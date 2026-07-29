@@ -205,13 +205,13 @@
      w-full utility that leaves the shape unaware the element stopped being a
      token and became a block. */
   .btn[data-width="block"] {
+    /* Spans its container, with no cap of its own. The container IS the cap now:
+       each surface declares ONE measure sized so that spanning it is correct for
+       a control as well as for prose (auth 352px, home 480px). The retired
+       action-envelope cap was a SECOND measure layered inside the first, which
+       is what painted a button 230px narrower than the postcard stacked above
+       it. One measure, one spine, no per-control exception. */
     width: 100%;
-    /* A block button spans its container up to the action envelope. Home's
-       content column is a 65ch READING measure, so an uncapped block button
-       painted 646px there (and 460px on a one-sentence state) -- the reading
-       measure wearing a button's clothes. The auth card's buttons are unchanged:
-       26rem IS that card's inner width. */
-    max-width: var(--size-action-max);
     border-radius: var(--radius-md);
   }
 
@@ -294,12 +294,12 @@
      its first capture.
      Members declare `flex: 1 1 0` rather than a `w-1/2` call-site utility: at
      50% + gap they overflowed and were only equal because flex shrank them.
-     Capped to the action envelope so the pair measures with every other control. */
+     No max-width: the surface's single measure caps the row, same as every other
+     block in the column. */
   .field-row {
     display: flex;
     flex-direction: column;
     gap: var(--density-space-md);
-    max-width: var(--size-action-max);
   }
 
   .field-row > .field + .field {
@@ -1262,19 +1262,14 @@
     margin: auto;
   }
 
-  /* Control envelope for participant home. Home mixes a 65ch reading measure with
-     form controls, so controls inherited it: the receipt textarea painted 532px
-     against a 706px button pair. Scoped to `.page-frame > .prose-page`, which
-     matches home and the 404 ONLY -- admin's .prose-page is not a .page-frame
-     child, and .auth-card has no .prose-page -- so neither the 966px admin inputs
-     nor the auth card's own boundary rules can be reached from here. Content
-     blocks (the postcard) span the reading column; controls do not. */
-  .page-frame > .prose-page .field-input,
-  .page-frame > .prose-page .btn-group[data-fit="equal"] {
-    max-width: var(--size-action-max);
-  }
+  /* The former control envelope for participant home lived here: a second
+     max-width on .field-input and .btn-group[data-fit="equal"] inside a column
+     that already had one. Two measures in one column cannot be reconciled by
+     adding rules -- the fix was to make the column's single measure correct for
+     controls too (480px, see --size-home-measure), so controls simply span it
+     like every other block. Deleted rather than retuned.
 
-  /* The form's content -> action boundary for participant home. The global
+     The form's content -> action boundary for participant home. The global
      `.field + .btn` / `.field + button` rules cannot reach these three sites: the
      action's previous sibling is an <article>, a field-row <div>, or a hidden
      <input>, never a .field. Keyed to the action's POSITION IN ITS FORM instead,

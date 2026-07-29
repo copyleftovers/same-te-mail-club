@@ -129,16 +129,9 @@
      message area. ONE number replaces the two that caused the 230px
      discrepancy between stacked siblings. */
   --size-home-measure: 32rem;
-  /* Maximum width of an action. Equals the auth card's inner width
-     (--size-content-max 28rem minus its 2 x spacing*4 padding = 26rem), so every
-     primary action in the app tops out at one number and the auth card's
-     already-416px buttons are unchanged by the cap. Deliberately NOT
-     --size-content-max, which already carries two unrelated jobs (the auth-card
-     envelope and the .empty-state-body reading cap). */
-  --size-action-max: 26rem;
   /* Postcard stamp width; height follows from the 4/5 aspect (56 x 70px), the
      proportion of a real postage stamp. A real stamp is ~15% of a postcard's
-     width: 56px is 8.7% of the 646px desktop card and 16% of the 343px mobile
+     width: 56px is 11.7% of the 480px desktop card and 16% of the 343px mobile
      card. The former 2rem (32px) was too small to read as anything. */
   --size-stamp: 3.5rem;
   --size-cycle-viz: 480px;
