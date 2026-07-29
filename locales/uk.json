@@ -107,7 +107,7 @@
   "sms_sent_label": "Надіслано: ",
   "sms_failed_label": "Не вдалося: ",
   "sms_season_open_section_title": "Відкриття сезону",
-  "sms_season_open_target": "Усім активним учасникам",
+  "sms_season_open_target": "Активним учасникам без сповіщення",
   "sms_assignment_section_title": "Призначення",
   "sms_assignment_target": "Відправникам без повідомлення",
   "sms_confirm_nudge_section_title": "Нагадування: підтвердження",
