@@ -61,6 +61,32 @@ fn extract_session_cookie(parts: &http::request::Parts) -> Option<String> {
     None
 }
 
+/// Extract the caller's IP from the connection's `ConnectInfo` (TCP remote
+/// address) — NOT `X-Forwarded-For`/`X-Real-IP`. This app has no reverse
+/// proxy in front of it (see `src/main.rs`, `Dockerfile`: a direct axum
+/// listener); forwarded headers are client-spoofable without a trusted-proxy
+/// allowlist. If a proxy is ever introduced, switch to a validated
+/// forwarded-header parse — do not blindly trust the header.
+pub(crate) fn extract_client_ip(parts: &http::request::Parts) -> Option<String> {
+    parts
+        .extensions
+        .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+        .map(|connect_info| connect_info.0.ip().to_string())
+}
+
+// ── OTP rate-limit tiers ─────────────────────────────────────────────────────
+
+const PHONE_LIMIT_PER_60S: i64 = 1;
+const PHONE_LIMIT_PER_HOUR: i64 = 5;
+
+/// One IP may legitimately serve several participants behind NAT (shared
+/// office wifi, mobile carrier CGNAT), so the IP tier scales the phone tier
+/// up by this factor: a burst of concurrent legitimate users on one IP stays
+/// unblocked, while a single IP hammering many phone numbers is still capped.
+const IP_LIMIT_MULTIPLIER: i64 = 10;
+const IP_LIMIT_PER_60S: i64 = PHONE_LIMIT_PER_60S * IP_LIMIT_MULTIPLIER;
+const IP_LIMIT_PER_HOUR: i64 = PHONE_LIMIT_PER_HOUR * IP_LIMIT_MULTIPLIER;
+
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /// Generate a 6-digit OTP, hash it, INSERT into `otp_codes`.
@@ -134,7 +160,7 @@ pub async fn check_otp_rate_limit(pool: &PgPool, phone: &str) -> Result<(), AppE
     .fetch_one(pool)
     .await?;
 
-    if count_60s >= 1 {
+    if count_60s >= PHONE_LIMIT_PER_60S {
         return Err(AppError::RateLimited);
     }
 
@@ -150,10 +176,107 @@ pub async fn check_otp_rate_limit(pool: &PgPool, phone: &str) -> Result<(), AppE
     .fetch_one(pool)
     .await?;
 
-    if count_1h >= 5 {
+    if count_1h >= PHONE_LIMIT_PER_HOUR {
         return Err(AppError::RateLimited);
     }
 
+    Ok(())
+}
+
+/// Check OTP rate limits by IP — mirrors `check_otp_rate_limit`'s shape and
+/// error surface, keyed by network origin instead of phone.
+///
+/// # Errors
+///
+/// Returns `Err(AppError::RateLimited)` if either window's IP threshold is
+/// exceeded. Returns `Err(AppError::Database(_))` on DB failure.
+pub async fn check_otp_ip_rate_limit(pool: &PgPool, ip: &str) -> Result<(), AppError> {
+    if std::env::var("SAMETE_TEST_MODE").as_deref() == Ok("true") {
+        return Ok(());
+    }
+
+    let count_60s = sqlx::query_scalar!(
+        r#"
+        SELECT COUNT(*) AS "count!"
+        FROM otp_ip_requests
+        WHERE ip = $1
+          AND created_at > now() - interval '60 seconds'
+        "#,
+        ip,
+    )
+    .fetch_one(pool)
+    .await?;
+
+    if count_60s >= IP_LIMIT_PER_60S {
+        return Err(AppError::RateLimited);
+    }
+
+    let count_1h = sqlx::query_scalar!(
+        r#"
+        SELECT COUNT(*) AS "count!"
+        FROM otp_ip_requests
+        WHERE ip = $1
+          AND created_at > now() - interval '1 hour'
+        "#,
+        ip,
+    )
+    .fetch_one(pool)
+    .await?;
+
+    if count_1h >= IP_LIMIT_PER_HOUR {
+        return Err(AppError::RateLimited);
+    }
+
+    Ok(())
+}
+
+/// Record an OTP request from `ip` — counts toward the IP-dimension rate
+/// limit. Mirrors `create_otp`'s piggyback-cleanup shape: rows older than the
+/// longest rate-limit window are deleted before the insert, bounding table
+/// growth. Always records regardless of `SAMETE_TEST_MODE` (mirrors
+/// `create_otp`, which is also unconditional — only the *check* bypasses).
+///
+/// Returns the inserted row id so the caller can delete it if OTP delivery
+/// later fails: an undelivered OTP must not consume a rate-limit slot,
+/// mirroring the `otp_codes` cleanup-on-SMS-failure behavior.
+///
+/// # Errors
+///
+/// Returns `Err` on database failure.
+pub async fn record_otp_ip_request(pool: &PgPool, ip: &str) -> Result<Uuid, AppError> {
+    let mut tx = pool.begin().await?;
+
+    sqlx::query!("DELETE FROM otp_ip_requests WHERE created_at < now() - interval '1 hour'")
+        .execute(&mut *tx)
+        .await?;
+
+    let id = sqlx::query_scalar!(
+        r#"
+        INSERT INTO otp_ip_requests (ip)
+        VALUES ($1)
+        RETURNING id
+        "#,
+        ip,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+
+    Ok(id)
+}
+
+/// Delete a previously recorded IP-dimension request — used when OTP
+/// delivery fails so the undelivered request does not consume a rate-limit
+/// slot (mirrors the `otp_codes` deletion in the same failure path).
+///
+/// # Errors
+///
+/// Returns `Err` on database failure.
+pub async fn delete_otp_ip_request(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
+    sqlx::query!("DELETE FROM otp_ip_requests WHERE id = $1", id)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 
@@ -397,6 +520,205 @@ mod tests {
         let digest = sha256_hex("something");
         assert!(!constant_time_hash_eq("", &digest));
         assert!(!constant_time_hash_eq(&digest, ""));
+    }
+}
+
+/// DB-backed rate-limit tests. Real Postgres, no mocks — the behavior under
+/// test IS the SQL window logic. Uses `DATABASE_URL`, the same variable the
+/// `sqlx::query!` macros already require to compile this module: no new
+/// operational dependency beyond what `--features ssr` already needs.
+#[cfg(test)]
+mod rate_limit_tests {
+    use super::{
+        AppError, IP_LIMIT_MULTIPLIER, IP_LIMIT_PER_60S, IP_LIMIT_PER_HOUR, PHONE_LIMIT_PER_60S,
+        PHONE_LIMIT_PER_HOUR, check_otp_ip_rate_limit, check_otp_rate_limit, record_otp_ip_request,
+    };
+    use sqlx::PgPool;
+
+    async fn test_pool() -> PgPool {
+        // SAMETE_TEST_MODE bypasses every rate-limit check (see the phone-
+        // and IP-dimension check functions). If it leaked in from a sourced
+        // e2e env, these tests would pass without exercising anything —
+        // fail loudly instead of lying about coverage.
+        assert_ne!(
+            std::env::var("SAMETE_TEST_MODE").as_deref(),
+            Ok("true"),
+            "unset SAMETE_TEST_MODE to run rate_limit_tests for real"
+        );
+        let url = std::env::var("DATABASE_URL")
+            .expect("DATABASE_URL must be set to run auth::rate_limit_tests (see .env.example)");
+        PgPool::connect(&url)
+            .await
+            .expect("failed to connect to DATABASE_URL")
+    }
+
+    /// Synthetic, collision-proof key — no real IP looks like this.
+    fn unique_ip() -> String {
+        format!("test-ip-{}", uuid::Uuid::new_v4())
+    }
+
+    /// Synthetic, collision-proof key — no real phone looks like this.
+    fn unique_phone() -> String {
+        format!("+380test{}", uuid::Uuid::new_v4().simple())
+    }
+
+    async fn cleanup_ip(pool: &PgPool, ip: &str) {
+        sqlx::query!("DELETE FROM otp_ip_requests WHERE ip = $1", ip)
+            .execute(pool)
+            .await
+            .expect("cleanup failed");
+    }
+
+    async fn cleanup_phone(pool: &PgPool, phone: &str) {
+        sqlx::query!("DELETE FROM otp_codes WHERE phone = $1", phone)
+            .execute(pool)
+            .await
+            .expect("cleanup failed");
+    }
+
+    // Numbers pinned here, not just described in prose: IP tier = phone tier
+    // × IP_LIMIT_MULTIPLIER. Changing either constant without updating this
+    // test fails the build — the derivation and the phone tier's own values
+    // are locked together.
+    #[test]
+    fn ip_limit_tiers_are_pinned_multiples_of_the_phone_tiers() {
+        assert_eq!(PHONE_LIMIT_PER_60S, 1);
+        assert_eq!(PHONE_LIMIT_PER_HOUR, 5);
+        assert_eq!(IP_LIMIT_MULTIPLIER, 10);
+        assert_eq!(IP_LIMIT_PER_60S, 10);
+        assert_eq!(IP_LIMIT_PER_HOUR, 50);
+    }
+
+    #[tokio::test]
+    async fn ip_check_passes_below_the_60s_threshold_and_blocks_at_it() {
+        let pool = test_pool().await;
+        let ip = unique_ip();
+
+        for _ in 0..IP_LIMIT_PER_60S - 1 {
+            record_otp_ip_request(&pool, &ip)
+                .await
+                .expect("record failed");
+        }
+        assert!(
+            check_otp_ip_rate_limit(&pool, &ip).await.is_ok(),
+            "must allow one more request just below the 60s threshold"
+        );
+
+        record_otp_ip_request(&pool, &ip)
+            .await
+            .expect("record failed");
+        assert!(matches!(
+            check_otp_ip_rate_limit(&pool, &ip).await,
+            Err(AppError::RateLimited)
+        ));
+
+        cleanup_ip(&pool, &ip).await;
+    }
+
+    #[tokio::test]
+    async fn ip_check_ignores_requests_outside_the_60s_window() {
+        let pool = test_pool().await;
+        let ip = unique_ip();
+
+        // More than IP_LIMIT_PER_60S rows, all timestamped outside the 60s
+        // window but inside the 1h window (and below IP_LIMIT_PER_HOUR) —
+        // the 60s check must ignore them entirely.
+        let stale_count = IP_LIMIT_PER_60S + 5;
+        assert!(
+            stale_count < IP_LIMIT_PER_HOUR,
+            "test setup must stay under the hour tier to isolate the 60s window"
+        );
+        for _ in 0..stale_count {
+            sqlx::query!(
+                r#"
+                INSERT INTO otp_ip_requests (ip, created_at)
+                VALUES ($1, now() - interval '90 seconds')
+                "#,
+                ip,
+            )
+            .execute(&pool)
+            .await
+            .expect("insert failed");
+        }
+
+        assert!(
+            check_otp_ip_rate_limit(&pool, &ip).await.is_ok(),
+            "rows outside the 60s window must not count toward it"
+        );
+
+        cleanup_ip(&pool, &ip).await;
+    }
+
+    #[tokio::test]
+    async fn ip_check_blocks_at_the_1h_threshold_even_outside_the_60s_window() {
+        let pool = test_pool().await;
+        let ip = unique_ip();
+
+        // Outside the 60s window, inside the 1h window, exactly at the
+        // hourly threshold.
+        for _ in 0..IP_LIMIT_PER_HOUR {
+            sqlx::query!(
+                r#"
+                INSERT INTO otp_ip_requests (ip, created_at)
+                VALUES ($1, now() - interval '5 minutes')
+                "#,
+                ip,
+            )
+            .execute(&pool)
+            .await
+            .expect("insert failed");
+        }
+
+        assert!(matches!(
+            check_otp_ip_rate_limit(&pool, &ip).await,
+            Err(AppError::RateLimited)
+        ));
+
+        cleanup_ip(&pool, &ip).await;
+    }
+
+    #[tokio::test]
+    async fn ip_dimension_is_independent_of_the_phone_dimension() {
+        let pool = test_pool().await;
+        let ip = unique_ip();
+        let phone = unique_phone();
+
+        // Trip the phone dimension only.
+        sqlx::query!(
+            r#"
+            INSERT INTO otp_codes (phone, code_hash, expires_at)
+            VALUES ($1, 'x', now() + interval '10 minutes')
+            "#,
+            phone,
+        )
+        .execute(&pool)
+        .await
+        .expect("insert failed");
+        assert!(matches!(
+            check_otp_rate_limit(&pool, &phone).await,
+            Err(AppError::RateLimited)
+        ));
+
+        // The IP dimension, untouched, must still be open.
+        assert!(check_otp_ip_rate_limit(&pool, &ip).await.is_ok());
+
+        // Now trip the IP dimension only.
+        for _ in 0..IP_LIMIT_PER_60S {
+            record_otp_ip_request(&pool, &ip)
+                .await
+                .expect("record failed");
+        }
+        assert!(matches!(
+            check_otp_ip_rate_limit(&pool, &ip).await,
+            Err(AppError::RateLimited)
+        ));
+
+        // The phone dimension, for a different untouched phone, must still be open.
+        let other_phone = unique_phone();
+        assert!(check_otp_rate_limit(&pool, &other_phone).await.is_ok());
+
+        cleanup_ip(&pool, &ip).await;
+        cleanup_phone(&pool, &phone).await;
     }
 }
 
