@@ -800,6 +800,17 @@ test.describe.serial("Visual Audit", () => {
   test("capture admin — mixed participant statuses (after deactivate)", async ({ page }) => {
     const app = new MailClubPage(page);
     await app.login(ADMIN_PHONE);
+    await app.goToDashboard();
+    // ── UX-02 confirm dialog: capture the OPEN state on participant C before
+    // the real deactivation below. Click-through-and-abort leaves C active,
+    // so the subsequent deactivateParticipant() call is unaffected.
+    const rowC = page.getByTestId("participant-row").filter({ hasText: AUDIT_NAMES.C });
+    await expect(rowC).toBeVisible();
+    await rowC.getByTestId("deactivate-button").click();
+    await expect(rowC.getByTestId("deactivate-confirmation")).toBeVisible();
+    await captureElementState(page, "admin-participants-mixed-statuses", "confirm-dialog");
+    await rowC.getByTestId("deactivate-back-button").click();
+    await expect(rowC.getByTestId("deactivate-confirmation")).not.toBeVisible();
     // Deactivate participant C — shows active/inactive mix in the list.
     await app.deactivateParticipant(AUDIT_NAMES.C);
     await app.goToDashboard();
