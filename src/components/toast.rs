@@ -108,7 +108,9 @@ pub fn Toast() -> impl IntoView {
                     data-testid="toast"
                     data-state=move || if leaving.get() { "leaving" } else { "visible" }
                 >
-                    <p>{msg}</p>
+                    <div class="toast-inner">
+                        <p>{msg}</p>
+                    </div>
                 </div>
             })}
         </div>

@@ -787,17 +787,27 @@
   }
 
   /* FU-05: shared feedback-panel shape for .alert and .toast — filled wash
-     background, same padding/radius/type scale (plus the elevation + slide
-     animation .toast needs as a transient banner; see its own rule further
-     down). RV5-02: .toast itself carries no status semantic — it reports on
-     every admin action, including destructive ones (cancel-season), so it is
-     neutral-toned rather than tied to a status color; see its own rule. */
+     background, same radius/type scale (plus the elevation + slide animation
+     .toast needs as a transient banner; see its own rule further down). RV5-02:
+     .toast itself carries no status semantic — it reports on every admin
+     action, including destructive ones (cancel-season), so it is neutral-toned
+     rather than tied to a status color; see its own rule.
+     Horizontal padding is declared PER-ELEMENT below, not here: .alert is
+     rendered inside the active layout's own content column (.prose-page /
+     .admin-section), so its inline padding only needs to clear its own box.
+     .toast is mounted in app.rs BEFORE <main> — a sibling of the content
+     column, not a descendant — so its inline alignment is handled by
+     .toast-inner (see the Toast section) instead of padding on .toast itself. */
   .alert,
   .toast {
-    padding: var(--density-space-sm) var(--density-space-md);
+    padding-block: var(--density-space-sm);
     border-radius: var(--radius-md);
     font-weight: 600;
     font-size: var(--text-sm);
+  }
+
+  .alert {
+    padding-inline: var(--density-space-md);
   }
 
   /* RV5-04: the 0.1-alpha wash measured 4.26:1 for --color-error text on this
@@ -1433,6 +1443,29 @@
      keyframes and the leaving-state trigger live here. */
   .toast-container {
     width: 100%;
+  }
+
+  /* .toast itself stays a full-bleed band (no inline padding — see the shared
+     .alert/.toast rule above); .toast-inner mirrors the ACTIVE layout's own
+     content-column left edge, so the message text lines up with the page
+     content it reports on instead of sitting at the band's own edge.
+     Mirrors .prose-page's own pattern exactly (shared padding-inline, admin
+     overrides only max-width) — except .toast can't reuse an ancestor selector
+     the way `[data-layout="admin"] .prose-page` does, because Toast is mounted
+     in app.rs BEFORE <main>, a sibling of the div that carries
+     `data-layout="admin"`, not a descendant of it. :has() reads that same
+     existing attribute regardless of tree position — no new signal, no route
+     logic duplicated into Rust. Falls back to the participant 65ch width when
+     no `[data-layout="admin"]` node exists anywhere in the document (login,
+     onboarding, home). */
+  .toast-inner {
+    max-width: 65ch;
+    margin-inline: auto;
+    padding-inline: calc(var(--spacing) * 4);
+  }
+
+  body:has([data-layout="admin"]) .toast-inner {
+    max-width: var(--size-admin-content-max);
   }
 
   /* Slides down into view from above — correct for an in-flow top banner */
