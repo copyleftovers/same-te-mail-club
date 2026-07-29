@@ -39,7 +39,7 @@ These are CSS custom properties on `:root`, not `@theme` tokens. They do not gen
 --color-border            → --color-brand-gray
 ```
 
-`--color-border` is the semantic alias for UI-component boundaries (form-input borders, card/table/container borders, deadline stripe). It exists so borders can reassign in dark mode to meet WCAG 2.1 §1.4.11 (≥3:1 non-text) — `--color-brand-gray` alone is a raw token and would not reassign. All border consumers route through `--color-border`; the alpha-tinted decorative variants use `oklch(from var(--color-border) l c h / α)`.
+`--color-border` is the semantic alias for UI-component boundaries (form-input borders, card/table/container borders, postcard perforation edge). It exists so borders can reassign in dark mode to meet WCAG 2.1 §1.4.11 (≥3:1 non-text) — `--color-brand-gray` alone is a raw token and would not reassign. All border consumers route through `--color-border`; the alpha-tinted decorative variants use `oklch(from var(--color-border) l c h / α)`.
 
 `--color-focus` is tuned darker than `--color-brand-blue` for the same WCAG 2.1 §1.4.11 reason: brand-blue alone is 1.86:1 on cream / 1.97:1 on white — below the 3:1 non-text minimum for a focus outline. `oklch(0.58 0.15 250)` is 4.04:1 on cream / 4.28:1 on white. Dark mode reassigns it back to `--color-brand-blue` (already 9.97:1 on black) — see Dark Mode below.
 
@@ -111,7 +111,7 @@ All served as woff2-only with `font-display: swap`.
 | Overline label | Mont | 600 | 0.8rem | 1.4 | 0.1em | Uppercase labels above sections (`.overline-label`) |
 | Info label | Mont | 600 | text-xs (0.75rem) | 1.4 | 0.04em | Data-pair labels inside `.info-list` (`.info-label`) — a distinct, smaller/tighter-tracked pairing than Overline label; the two are NOT the same token (Overline sits above a section heading, Info label sits above a data value) — do not merge |
 | Body | Mont | 400 | 1.05rem (16.8px) | 1.75 | normal | Paragraph text, descriptions |
-| Body emphasis | Mont | 600 | 1.05rem | 1.75 | normal | Highlighted sentences, punchlines |
+| Body emphasis | Mont | 600 | 1.05rem | 1.75 | normal | Highlighted sentences, punchlines. **`.deadline` is a consumer** (weight 600 + `font-variant-numeric: tabular-nums`, nothing else): a callout inside a run of prose is a type level, not a container. |
 | UI label | Mont | 600 | text-sm (0.875rem) | 1.4 | normal | Form labels, button text, badges |
 | Body secondary | Mont | 400 | text-sm (0.875rem) | 1.5 | normal | Step descriptions, captions |
 | Small | Mont | 400 | text-xs (0.75rem) | 1.5 | normal | Footer text, metadata |
@@ -122,6 +122,12 @@ All served as woff2-only with `font-display: swap`.
 font-variant-numeric: tabular-nums;
 letter-spacing: 0.1em;
 ```
+
+### Deadline callout
+
+`.deadline` carries **weight 600 + `tabular-nums`, and nothing else** — it is the Body-emphasis level applied to a sentence, not a container. It formerly set a 3px `border-left` + 12px `padding-left`, which pushed its text 15px off the content spine while every neighbouring paragraph sat on it, and placed the content column's only vertical rule inside a run of prose. That is the blockquote/aside idiom ("set apart from the flow") applied to a sentence the reader reads *in* sequence, immediately before the CTA it constrains; on the centred `.empty-state` states it was strictly incoherent — an asymmetric left-edge mark on centred text — and in dark mode it grew *more* prominent, since `--color-border` lifts there.
+
+General rule: **no element in a prose column introduces a vertical rule or an indent that its neighbours do not share.** Emphasis the reader must read in sequence is carried by weight and numeral style at the spine. `tabular-nums` stays because it is function, not decoration — it aligns the date's digits.
 
 ---
 
@@ -134,14 +140,18 @@ Copy from `same-te-landing/Logo/SVG/` and root:
 | Use | File | Source |
 |-----|------|--------|
 | Favicon | `favicon.svg` | Mark/orange, tight crop |
-| Nav header (light bg) | `same_te_mark_orange.svg` | Mark/orange |
-| Nav header (dark bg) | `same_te_mark_white.svg` | Mark/white |
+| Nav header (light bg) | `same_te_mark_orange.svg` | Mark/orange, tight crop |
+| Nav header (dark bg) | `same_te_mark_white.svg` | Mark/white, tight crop |
 | Auth page hero | `same_te_mark_orange.svg` / `same_te_mark_white.svg` | Mark/orange, mark/white (dark-mode swap; compound `logo.svg`'s embedded wordmark is illegible at hero size) |
 | Footer (dark bg) | `logo-white.svg` | Main/white, tight crop |
 
+**A logo asset's box is its ink.** `same_te_mark_orange.svg` and `same_te_mark_white.svg` are cropped to their ink bounds — `viewBox="605 171 709 738"`, the window `favicon.svg` already ships on the byte-identical `<path d>` — so the `<img>` box **is** the glyph. They previously declared `viewBox="0 0 1920 1080"`, a 16:9 presentation canvas around a near-square mark: height-constraining to 2.5rem painted 25×26px of ink inside a 71×40px box with 23px of transparent padding on the left, so the header aligned the box while the eye aligned the ink, 22px right of the content spine. CSS cannot see an asset's internal padding, so no per-consumer compensation can fix that without braiding every consumer to the asset's interior.
+
+Corollary: **a size token that names a mark's height is the painted height.** `--size-logo-height-header` (1.75rem) and `--size-auth-logo` (3.75rem) are painted glyph heights; both were re-derived by `new = old × 738/1080` when the crop landed, which preserved every rendered size exactly. Re-apply that conversion if either is ever re-tuned.
+
 ### Logo Rules (from brand guidelines)
 
-- Clear space: one "C" height on all sides
+- Clear space: one "C" height on all sides, measured to neighbouring **content**. The header mark's left neighbour is the viewport edge, so its left clear space is the page inset (16px) — the same inset every element on every page respects. **The mark gets no private gutter.** The former grant was 39px left / 21px top / 23px bottom: accidental and anisotropic, an artifact of the 16:9 canvas rather than a decision, and it privileged the mark with 39px while the adjacent `<h1>` got 16px.
 - Never rotate, stroke, stretch, or use secondary + emblem simultaneously
 - On light: orange or black. On dark: white or pink.
 
@@ -181,9 +191,11 @@ Four variants via `data-variant` attribute (the `link` variant already existed i
 | Width | Effect | Use |
 |-------|--------|-----|
 | auto (default) | intrinsic width, `--radius-pill` | Every compact button — all admin actions, SMS triggers, per-row actions, back-links |
-| `data-width="block"` | `width: 100%` + `--radius-md` | The 7 full-width primary CTAs: `login.rs` send-otp / verify-otp / submit-invite-code / create-account, `onboarding.rs` save-onboarding, `home.rs` enroll / confirm-ready |
+| `data-width="block"` | `width: 100%` + `max-width: var(--size-action-max)` + `--radius-md` | The 7 full-width primary CTAs: `login.rs` send-otp / verify-otp / submit-invite-code / create-account, `onboarding.rs` save-onboarding, `home.rs` enroll / confirm-ready |
 
-Shape follows **layout role**, not component identity (see §Shape Language). Auto-width buttons keep the pill; a button that spans its container joins the block family at `--radius-md`, matching the `.field-input` and `.card` it stacks against. Rationale in one line: a pill's meaning lives in the cap's share of the silhouette (`r/w`), which survives at the `r/w ≈ 0.13–0.15` of a compact button but is dead at the `≤ 0.064` of a full-width one — while the alignment cost `r(1−π/4)` is width-independent, so a full-width pill pays the maximum optical inset (4.72px vs 0.60px for `--radius-md`, a 4.12px perceived-margin error against a 16px spine) for a distinction that is no longer legible. Width and radius are therefore one declaration, in CSS; never a call-site `w-full` utility, which leaves the shape unaware the element stopped being a token.
+A block button spans its container **up to the action envelope** (`--size-action-max`, 26rem). Participant home puts prose and controls in one 65ch reading column, so an uncapped block button inherited the reading measure and painted 646px there — and 460px on a one-sentence state, since the column was fit-content. The five auth/onboarding CTAs are unchanged by the cap: 26rem **is** the auth card's inner width (`--size-content-max` 28rem less its 2 × `spacing*4` padding).
+
+Shape follows **layout role**, not component identity (see §Shape Language). Auto-width buttons keep the pill; a button that spans its container joins the block family at `--radius-md`, matching the `.field-input` and `.postcard` it stacks against. Rationale in one line: a pill's meaning lives in the cap's share of the silhouette (`r/w`), which survives at the `r/w ≈ 0.13–0.15` of a compact button but is dead at the `≤ 0.064` of a full-width one — while the alignment cost `r(1−π/4)` is width-independent, so a full-width pill pays the maximum optical inset (4.72px vs 0.60px for `--radius-md`, a 4.12px perceived-margin error against a 16px spine) for a distinction that is no longer legible. Width and radius are therefore one declaration, in CSS; never a call-site `w-full` utility, which leaves the shape unaware the element stopped being a token.
 
 States:
 - **Disabled / hydration gate**: `opacity: 0.45; cursor: not-allowed; pointer-events: none`
@@ -236,7 +248,7 @@ Pill shape. Variants via `data-status`. One coherent semantic colour system, map
 
 **M3 — `confirmed` is green, not gray.** The `confirmed` status was previously mapped to `--color-brand-gray` (terminal family). It was reclassified to `--color-badge-success` (green) because season-complete is a positive outcome, not a terminal/historical one. The CSS `.badge[data-status="confirmed"]` reflects this.
 
-**M1 — `ready` is now emitted.** The home assigning/in-progress badge (a passive, system-driven wait — not an actionable state) renders `.badge[data-status="ready"]` (R3-06), so `ready` is no longer forward-prep.
+**M1 — `ready` is forward-prep again.** The home assigning state formerly rendered a `.badge[data-status="ready"]` wait-chip (R3-06); it was **removed**. A badge states a *record's* status, and that state has no record to label — the participant has nothing to act on and nothing to track, and the heading plus the description already said what was happening, so the chip restated them in a colour reserved for real statuses. Verified at removal: `data-status="ready"` had exactly one emitter app-wide, and no dynamic `data-status` binding can produce it (every dynamic site resolves to `active`, `inactive`, `confirmed`, or `error`), so `ready` now has zero emitters — the same standing as `pending` in M2.
 
 **M2 — `pending` remains forward-prep.** `pending` is a badge status defined in CSS and this spec but not currently emitted by any component as a `.badge` — it stays intentional forward-prep. (Note: the string `"pending"` at `stepper.rs:120` drives `.step-connector[data-status]` — a separate element with its own CSS rule, not `.badge[data-status="pending"]`.) `.admin-section` is the fully-consumed layout class for admin `<section>` wrappers; it appears here only so readers know it is surrounding layout, not a future badge status.
 
@@ -248,9 +260,13 @@ Inline informational link (tel/address): `color: var(--color-text)`, `text-decor
 
 ### Content Container
 
-`max-width: 65ch; margin-inline: auto; padding-inline: var(--spacing-4)`
+`width: 100%; max-width: 65ch; margin-inline: auto; padding-inline: var(--spacing-4)`
 
-Participant-facing pages: spacious (65ch). Admin pages widen the container to `--size-admin-content-max` (64rem) — admin content is forms/cards/tables, not prose, so the 65ch reading cap is the wrong constraint — via `[data-layout="admin"] .prose-page`, and additionally run tighter density (see below).
+`width: 100%` is load-bearing, not redundant. As a flex item of `.page-frame` (`flex-direction: column`), `.prose-page`'s cross-axis `margin-inline: auto` disables cross-axis stretch (Flexbox §9.6), so without a definite width the column resolves to **fit-content** and `max-width: 65ch` never binds. The rendered column measured 646 / 532 / 460px across three home states on one class — a container inheriting its width from its longest line. This is FU-01's mechanism (documented for `.auth-card`) applied to its second consumer; a container declares its width, it never inherits one.
+
+**Participant home runs two measures on one spine.** Prose reads at 65ch; controls sit in an action envelope (`--size-action-max`, 26rem) — a CTA is not prose, and a 646px pill is the reading measure wearing a button's clothes. Both start at the same `padding-inline` spine. Content blocks (the postcard) span the reading column; controls do not. Scoped to `.page-frame > .prose-page`, which reaches home and the 404 only.
+
+Admin pages widen the container to `--size-admin-content-max` (64rem) — admin content is forms/cards/tables, not prose, so the 65ch reading cap is the wrong constraint — via `[data-layout="admin"] .prose-page`, and additionally run tighter density (see below). Admin's `.prose-page` is not a `.page-frame` child, so it is already a normal block and both rules above are no-ops there.
 
 ### Page Frame
 
@@ -271,13 +287,26 @@ Two corollaries:
 
 **Meta actions are a declared column** (Rule D). The back-link and OTP-resend live in `<div class="btn-group" data-direction="column">`. Left to inline flow they were bare `inline-flex` siblings that line-broke on text width, so a 3px label-length difference between the cooldown label and the resend label decided whether they composed as one row or two — a layout that was a function of copy length, locale and viewport. Content that changes with state is legitimate; layout that changes with content length is not. The countdown stays *text inside the resend button* so nothing mounts or unmounts.
 
-### Admin Section
+### Postcard
+
+`.postcard` — **the one address-card treatment**, with two consumers: the enrollment saved-address card and the delivery recipient card. (It replaces `.card`, which is **deleted** — it had exactly these two consumers and zero others.)
+
+Anatomy, top to bottom: a stamp box in the top-right corner, then a stacked address block (`.info-list` > `.info-item` > `.info-label` + `.info-value`), then optionally `.postcard-note`. Raised surface, 1px border, `--radius-md`, `--density-space-md` padding, and a flex `gap` that is the **single owner** of every internal boundary (`.postcard h3, .postcard p { margin-bottom: 0 }` removes the `.prose-page` margins that would otherwise be a second owner).
+
+- **It spans its container; no `max-width`.** `.card` capped at `--size-content-max` (448px) sat in a 646px column beneath a 646px button — the least informative block on the page was the widest, which reads as a layout error rather than a choice.
+- **The address block is stacked at every width.** An address is a block, not a two-column table. The ≥640px `.info-list` grid is overridden **inside `.postcard` only** (every other consumer keeps it): that grid exists to share one label column across *multiple* rows, and its benefit is undefined at n = 1 — on the enrollment card it spent 190px of a 407px interior on an uppercase label, wrapped a 40-character address into 217px, and left ~56px of dead space beside the one-line label.
+- **Decoration is a text-free flow block, never a layer over text.** The stamp is `.postcard::before` (`content: ''`, `--size-stamp` wide, `4 / 5` aspect, `margin-left: auto`, dashed border reading as perforation). Absolute positioning could be overprinted by a long recipient name unless ~48px of dead band were reserved at every width; a float cannot apply to flex items and would forbid any flex layout inside the card. As a flow block, overlap is impossible by construction rather than by measurement.
+- **Non-goal: proportion.** A real postcard back is ~1.41:1, which at this width would demand ~230px of dead space — the exact defect being removed. Recognition is carried by the stamp and the address block. Do not add `aspect-ratio` or a fixed height.
 
 ### Button Group
 
 `.btn-group` — flex container for adjacent buttons; default is a wrapping row with a `--density-space-sm` gap. `.btn-group .btn + .btn` nulls the flow-fallback `margin-top` so the flex `gap` is the sole spacing.
 
+`data-direction` and `data-fit` are two orthogonal axes on this one primitive; a group may set either, both, or neither (the three admin groups set neither and are untouched by both).
+
 `.btn-group[data-direction="column"]` — one action per line, `align-items: start`, and **`gap: 0`**. The zero gap is deliberate, not an omission: each `.btn[data-variant="link"]` pads 14px of ink out to a 44px touch box, so stacked members already separate their ink by 15 + 15 = 30px, landing on the 32px zone step for free. A declared gap would double-count padding that is already visible. This is the general rule from §Density: a group whose members already pad their ink by ≥ the intended gap declares `gap: 0`.
+
+`.btn-group[data-fit="equal"]` — members share the row equally (`flex: 1 1 0`). **An action row that answers one question is one control:** home's receipt pair painted 165px + 156px with its right edge 199px short of the textarea above it, so a binary question was answered by two differently-sized controls landing nowhere. Combined with the action envelope the row's right edge now lands with the form's other controls. One consumer today (home's "Так / Ні" receipt pair). The inherited `flex-wrap` is the overflow escape: if a locale's labels ever exceed the row, each member wraps to a full row of its own.
 
 ### Admin Section
 
