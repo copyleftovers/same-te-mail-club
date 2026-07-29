@@ -549,12 +549,18 @@
     /* FU-01's mechanism, second consumer: as a flex item of .page-frame
        (flex-direction:column) this element's cross-axis `margin-inline: auto`
        disables cross-axis stretch (Flexbox 9.6), so without a definite width the
-       column resolves to fit-content and `max-width: 65ch` never binds. The
+       column resolves to fit-content and the max-width never binds. The
        rendered column measured 646 / 532 / 460px across three home states on one
        class. width:100% makes the cap the width. No-op outside .page-frame
        (admin), where the element is already a normal block. */
     width: 100%;
-    max-width: 65ch;
+    /* ONE measure for this surface, prose and controls alike. Spanning a centred
+       column IS being centred, so every block shares one left spine and nothing
+       is centred individually. The former 65ch (646px) sat at the top of the
+       45-75ch readable band, which made every control in the column absurd and
+       forced a second measure for controls -- and two measures in one column
+       painted stacked siblings 230px apart. See --size-home-measure. */
+    max-width: var(--size-home-measure);
     margin-inline: auto;
     padding-inline: calc(var(--spacing) * 4);
     padding-block: var(--density-space-lg);
@@ -564,8 +570,8 @@
     padding-bottom: max(var(--density-space-lg), env(safe-area-inset-bottom));
   }
 
-  /* FU-21: admin content is forms/cards/tables, not prose — the 65ch reading
-     cap is the wrong constraint there (see design-direction). Specificity
+  /* FU-21: admin content is forms/cards/tables, not prose — the participant
+     reading cap is the wrong constraint there (see design-direction). Specificity
      (0,2,0) beats the bare `.prose-page` rule (0,1,0) cleanly. */
   [data-layout="admin"] .prose-page {
     max-width: var(--size-admin-content-max);
@@ -1286,7 +1292,7 @@
   }
 
   /* ── Auth card ────────────────────────────────────────────────── */
-  /* Narrow centered form column (NOT the 65ch .prose-page reading column).
+  /* Narrow centered form column (NOT the .prose-page reading column).
      Consumes T01's .page-frame for viewport centering — see .page-frame > .auth-card. */
   .auth-card {
     /* FU-01 (root): as a flex item inside .page-frame (flex-direction:column),
@@ -1295,11 +1301,16 @@
        align-items:stretch — so without an explicit cross-size it shrink-wraps
        to its widest child (measured 193–339px, varying per step) and max-width
        never binds. An explicit width:100% gives a definite cross-size that
-       max-width then caps at 28rem: 28rem on desktop, full-width on mobile,
-       auto margins centering it in both cases. This is what the descendant
-       width:100% chain (.auth-card form, .field, .field-input) resolves against. */
+       max-width then caps: capped on desktop, full-width on mobile, auto margins
+       centering it in both cases. This is what the descendant width:100% chain
+       (.auth-card form, .field, .field-input) resolves against. */
     width: 100%;
-    max-width: var(--size-content-max);   /* 28rem — one envelope for field + primary */
+    /* ONE measure for the auth surface, sized to content need (352px inner —
+       see --size-auth-card). Every block inside spans it, so the form has one
+       left spine and no element is centred individually; only the identity zone
+       (mark + h1) and the meta-action footer row are centred, and both sit
+       outside that spine. */
+    max-width: var(--size-auth-card);
     margin-inline: auto;
     /* RV-02: same inset concept + same token as .prose-page's padding-inline,
        so mobile content clears the bezel instead of running edge-to-edge. */
@@ -1475,11 +1486,14 @@
      in app.rs BEFORE <main>, a sibling of the div that carries
      `data-layout="admin"`, not a descendant of it. :has() reads that same
      existing attribute regardless of tree position — no new signal, no route
-     logic duplicated into Rust. Falls back to the participant 65ch width when
+     logic duplicated into Rust. Falls back to the participant measure when
      no `[data-layout="admin"]` node exists anywhere in the document (login,
-     onboarding, home). */
+     onboarding, home) — the SAME token .prose-page caps itself with, because
+     "mirrors the active layout's content column" is only true if it tracks that
+     column's measure. Hardcoding the former 65ch here would paint the toast
+     134px wider than the content it reports on. */
   .toast-inner {
-    max-width: 65ch;
+    max-width: var(--size-home-measure);
     margin-inline: auto;
     padding-inline: calc(var(--spacing) * 4);
   }
