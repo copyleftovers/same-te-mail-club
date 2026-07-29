@@ -637,40 +637,40 @@
   /* Prose -> postcard boundary. Ancestry VERIFIED in the rendered DOM, not
      inferred from source: the two delivery postcards render as
      `div.prose-page > article.postcard` with a <p> immediately before them, while
-     the enrollment postcard renders as `div.prose-page > form > article.postcard`
-     as that form's FIRST child -- so it has no prose boundary to own, and the `>`
-     combinator here correctly excludes it rather than silently no-opping on it.
-     The generic `> :where(section, article, ...) + :where(...)` rule above cannot
-     reach this boundary at all: it requires BOTH sides to be in its list, and the
-     preceding sibling is a <p>.
+     the enrollment postcard renders as `div.prose-page > form > article.postcard`,
+     the first child of that form. The generic
+     `> :where(section, article, ...) + :where(...)` rule above cannot reach either
+     one: it requires BOTH sides to be in its list, and the preceding element is a
+     <p>.
 
-     ONE owner, following the `.postcard h3, .postcard p { margin-bottom: 0 }`
-     precedent: the paragraph's own margin-bottom is nulled where a postcard
-     follows it, and the postcard then declares the whole boundary. Nulling is
-     required, not tidiness -- `.page-frame > .prose-page` is a FLEX container, so
-     margins do not collapse and two owners would SUM (12 + 32 = 44px) instead of
-     resolving to 32px.
+     TWO owners, because those two depths cannot be addressed by one selector
+     without it silently no-opping on the odd one out -- the failure mode this repo
+     has recorded twice. The card treatment is ONE thing, so its boundary is one
+     number at both depths: owning the rhythm on the delivery cards alone would
+     leave two boundaries for a single relationship. Where the card is wrapped in
+     the enrollment form, the FORM carries the margin rather than the card -- that
+     form has no border or padding, so a margin-top on the card would collapse
+     through its top edge, whereas the form itself sits directly in the flex flow.
+
+     Nulling the paragraph margin is required, not tidiness, and it follows the
+     `.postcard h3, .postcard p { margin-bottom: 0 }` precedent above:
+     `.page-frame > .prose-page` is a FLEX container, so margins do not collapse
+     and two owners SUM. Measured with the null accidentally inert: 12 + 32 = 44px.
 
      Why 32px: prose line pitch is 29.4px (--text-body 1.05rem x 1.75). 32px gap
-     + 1px border + 20px padding + the card's own first-line half-leading puts the
-     card's first line ~59px below the last prose line -- exactly TWO pitches, so
-     the card starts ON the reading rhythm. The shipped boundary was the
-     paragraph's 12px margin alone, well inside a single pitch, which is why the
-     card read as interrupting the text rather than following it. */
-     TWO owners, because the three consumers sit at two different depths and one
-     selector would silently no-op on the odd one out (the failure mode this repo
-     has recorded twice). The card treatment is ONE thing, so its boundary must be
-     one number at both depths: owning the rhythm on the delivery cards alone
-     would leave two boundaries for a single relationship. Where the card is
-     wrapped in the enrollment form, the FORM carries the margin rather than the
-     card -- that form has no border or padding, so a margin-top on the card would
-     collapse through its top edge, and owning the boundary on the element that
-     actually sits in the flex flow is deterministic instead of collapse-dependent.
+     + 1px border + 20px padding puts the first child of the card 53px below the
+     last prose line, and its own half-leading carries the first line to ~55px --
+     just under TWO pitches, so the card starts on the reading rhythm instead of
+     between its beats. The shipped boundary was the 12px paragraph margin alone,
+     well inside a single pitch, which is why the card read as interrupting the
+     text rather than following it.
 
      NOTE for future editors: keep ASCII apostrophes out of comments in this file.
-     Tailwind v4.1.10 treats one as an opening string delimiter even inside a
-     block comment and fails the build ("Unterminated string"). Verified by
-     bisection: a single "form" + apostrophe + "s" here broke the CSS build. */
+     Tailwind v4.1.10 treats one as an opening string delimiter even inside a block
+     comment and fails the build ("Unterminated string"). A comment terminator with
+     no matching opener silently folds the prose into the following selector
+     instead. Both were hit while writing this rule; the second produced a GREEN
+     build with a dead rule, caught only by measuring the rendered gap. */
   .prose-page > p:has(+ .postcard),
   .prose-page > p:has(+ form > .postcard:first-child) {
     margin-bottom: 0;
