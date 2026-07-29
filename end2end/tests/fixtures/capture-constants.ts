@@ -22,6 +22,17 @@ export const ADMIN_PHONE = "+380670000001";
 export const MOBILE_VIEWPORT = { width: 375, height: 812 } as const;
 export const DESKTOP_VIEWPORT = { width: 1280, height: 800 } as const;
 
+// ── Non-standard viewports (INS-01 / CO-01) ─────────────────────────────────────
+// MOBILE_VIEWPORT (375) and DESKTOP_VIEWPORT (1280) both sit outside the app's
+// only CSS breakpoint pair (`max-width: 639px` / `min-width: 640px`,
+// style/components.css) — nothing has ever rendered at or between them.
+// BREAKPOINT_VIEWPORT sits exactly at the boundary; TABLET_VIEWPORT sits inside
+// the untested 640-1279px zone (also inside admin's 1024px content-max-width
+// band, where the container goes flush against the viewport edge).
+
+export const BREAKPOINT_VIEWPORT = { width: 640, height: 900 } as const;
+export const TABLET_VIEWPORT = { width: 1024, height: 768 } as const;
+
 // ── Paint-settle delay ─────────────────────────────────────────────────────────
 // Documented exception to the waitForTimeout ban: used only in capture helpers
 // as a paint-timing settle before taking screenshots, never as an assertion wait.

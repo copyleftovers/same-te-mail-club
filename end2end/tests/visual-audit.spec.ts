@@ -6,6 +6,8 @@ import {
   ADMIN_PHONE,
   MOBILE_VIEWPORT,
   DESKTOP_VIEWPORT,
+  BREAKPOINT_VIEWPORT,
+  TABLET_VIEWPORT,
   paintSettle,
   futureDeadline,
 } from "./fixtures/capture-constants";
@@ -98,6 +100,9 @@ const SCREENSHOT_DIRS = [
   "screenshots/dark-desktop",
   "screenshots/dark-mobile",
   "screenshots/sections",
+  "screenshots/viewport-matrix",
+  "screenshots/dpr2",
+  "screenshots/above-fold",
 ] as const;
 
 // ── Viewport + timing constants ────────────────────────────────────────────────
@@ -177,6 +182,77 @@ async function captureElementState(
 }
 
 /**
+ * Capture one non-standard viewport (CO-01: tablet mid-zone or the exact
+ * 640px CSS-breakpoint boundary), light mode only, full page. Distinct
+ * directory — this is a third axis, not a light/dark × mobile/desktop pair.
+ */
+async function captureViewportVariant(
+  page: Page,
+  name: string,
+  viewport: { width: number; height: number },
+  label: string,
+  meta: { stateId?: string; route?: string } = {},
+): Promise<void> {
+  const stateId = meta.stateId ?? name;
+  const route = meta.route ?? "";
+  await page.emulateMedia({ colorScheme: "light" });
+  await recordScreenshot(
+    page,
+    viewport,
+    `viewport-matrix/${name}__vp-${label}.png`,
+    stateId,
+    route,
+  );
+}
+
+/**
+ * Trigger invite-code generation on the CURRENT document (no navigation) —
+ * selects the first non-placeholder distributor option and clicks generate.
+ * Mirrors MailClubPage.generateInviteCode()'s selection logic, but without its
+ * internal page.goto("/admin"): callers that install page.clock beforehand
+ * (MO-01 toast-lifecycle captures) need the trigger on the SAME document the
+ * clock was installed on — a navigation in between breaks the fake clock's
+ * tie to the toast's setTimeout.
+ */
+async function triggerInviteCodeGeneration(page: Page): Promise<void> {
+  const select = page.getByTestId("distributor-select");
+  const options = await select.locator("option").all();
+  if (options.length > 1) {
+    const val = await options[1].getAttribute("value");
+    if (val) {
+      await select.selectOption(val);
+    }
+  }
+  await page.getByTestId("generate-code-button").click();
+  await expect(page.getByTestId("generated-code-display")).toBeVisible();
+}
+
+/**
+ * Capture the above-the-fold composition (CO-05: `fullPage: false`) at both
+ * viewports, light mode only — what a user sees before scrolling, a
+ * structurally different question from the full-page shots.
+ */
+async function captureAboveFold(
+  page: Page,
+  name: string,
+  meta: { stateId?: string; route?: string } = {},
+): Promise<void> {
+  const stateId = meta.stateId ?? name;
+  const route = meta.route ?? "";
+  await page.emulateMedia({ colorScheme: "light" });
+  for (const [label, viewport] of [
+    ["mobile", MOBILE_VIEWPORT],
+    ["desktop", DESKTOP_VIEWPORT],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await paintSettle(page);
+    const relPath = `above-fold/${name}__above-fold-${label}.png`;
+    await page.screenshot({ path: `screenshots/${relPath}`, fullPage: false });
+    addManifestEntry(relPath, stateId, route);
+  }
+}
+
+/**
  * Capture a single admin section by testid, desktop/light only.
  * Section crops are detail close-ups; full-page shots cover both modes.
  */
@@ -212,6 +288,31 @@ test.beforeAll(() => {
 
 // ── INDEX.md generation ────────────────────────────────────────────────────────
 
+// ── INS-09: coverage-integrity expected counts ─────────────────────────────────
+// Hand-derived, not computed at runtime: a code change that silently deletes an
+// entire category of captures must be caught even though the manifest and the
+// filesystem would still agree with EACH OTHER (self-consistency alone can't
+// catch that — only a fixed expectation can). Verified arithmetic this floor
+// is built from: orchestration_log/recon/2026-07-29/wave1/contradiction-resolution.md
+// (C-6) — pre-INS-01 baseline was 35 captureState + 6 captureElementState = 41
+// "states" × 4 base dirs (164) + 3 sections = 167. INS-01 adds 10
+// captureElementState calls (focus/hover/reduced-motion/toast) to the base
+// dirs, plus 3 new non-base-dir axes. Update these constants when adding or
+// removing capture calls.
+
+const BASE_CAPTURE_COUNT_H1_PRESENT = 51; // 35 captureState + 16 captureElementState (6 baseline + 10 INS-01)
+const BASE_CAPTURE_COUNT_H1_SKIPPED = 50; // same, minus H1 (CO-12: skipped under mode=full)
+const EXPECTED_SECTIONS = 3;
+const EXPECTED_VIEWPORT_MATRIX = 8; // 4 states × {tablet, breakpoint}
+const EXPECTED_DPR2 = 2; // 2 states × 1 DPR-2 shot each
+const EXPECTED_ABOVE_FOLD = 4; // 2 states × {mobile, desktop}
+
+function countPngs(dir: string): number {
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".png")).length;
+}
+
+// ── INDEX.md generation + coverage-integrity gate ──────────────────────────────
+
 test.afterAll(() => {
   const timestamp = new Date().toISOString();
   let head = "(unknown)";
@@ -223,10 +324,31 @@ test.afterAll(() => {
     // non-fatal: git may not be available in all harness environments
   }
 
+  // CO-12: H1 (home-no-season) is conditionally skipped when the shared DB
+  // already carries a cancelled season (mode=full). Detected from the
+  // manifest itself — no hand-maintained flag to drift — and called out in
+  // INDEX.md so the gap is documented in-band, not silently absent.
+  const h1Captured = MANIFEST.some((e) => e.stateId === "H1");
+
   const rows = MANIFEST.map(
     (e) =>
       `| ${e.file} | ${e.stateId} | ${e.route} |`,
   ).join("\n");
+
+  const coverageNotes = [
+    "",
+    "## Coverage notes",
+    "",
+    h1Captured
+      ? "- H1 (home-no-season) captured this run (isolated visual-only pass)."
+      : "- **CO-12: H1 (home-no-season) SKIPPED this run** — shared DB carried a " +
+        "cancelled season (mode=full). Run the isolated visual-only pass for the " +
+        "true zero-season state.",
+    "- **CO-11: the 12-node cohort pass is NOT included above.** " +
+      "`visual-audit-cohort.spec.ts` is opt-in gated (`COHORT_CAPTURE=1`) and " +
+      "runs as a separate invocation: " +
+      "`VISUAL_SPEC=tests/visual-audit-cohort.spec.ts bash scripts/isolated-capture.sh <suffix> visual`.",
+  ].join("\n");
 
   const content = [
     "# Screenshot Index",
@@ -235,9 +357,86 @@ test.afterAll(() => {
     "| File | State | Route |",
     "|------|-------|-------|",
     rows,
+    coverageNotes,
   ].join("\n");
 
   fs.writeFileSync("screenshots/INDEX.md", content + "\n");
+
+  // ── INS-09: coverage-integrity assertions — fail loudly on drift ────────────
+
+  // Direction 1: every manifest entry has a file on disk.
+  const missingFiles = MANIFEST.filter(
+    (e) => !fs.existsSync(path.join("screenshots", e.file)),
+  );
+  if (missingFiles.length > 0) {
+    throw new Error(
+      `[INS-09] Coverage integrity FAILED: ${missingFiles.length} manifest ` +
+        `entries have no file on disk: ${missingFiles.map((e) => e.file).join(", ")}`,
+    );
+  }
+
+  // Direction 2: every .png on disk has a manifest entry (no orphans from a
+  // stale run or a capture that bypassed recordScreenshot/addManifestEntry).
+  const manifestPaths = new Set(MANIFEST.map((e) => e.file));
+  const orphanFiles = SCREENSHOT_DIRS.flatMap((dir) => {
+    const relDir = dir.replace(/^screenshots\//, "");
+    return fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".png"))
+      .map((f) => `${relDir}/${f}`)
+      .filter((f) => !manifestPaths.has(f));
+  });
+  if (orphanFiles.length > 0) {
+    throw new Error(
+      `[INS-09] Coverage integrity FAILED: ${orphanFiles.length} .png files on ` +
+        `disk have no manifest entry: ${orphanFiles.join(", ")}`,
+    );
+  }
+
+  // Direction 3: raw counts agree (belt-and-suspenders on 1 + 2).
+  const totalPngs = SCREENSHOT_DIRS.reduce((sum, dir) => sum + countPngs(dir), 0);
+  if (totalPngs !== MANIFEST.length) {
+    throw new Error(
+      `[INS-09] Coverage integrity FAILED: ${totalPngs} .png files on disk vs ` +
+        `${MANIFEST.length} manifest entries.`,
+    );
+  }
+
+  // Per-directory expected-count floor — catches a silent deletion of an
+  // entire capture category (files and manifest could still agree with each
+  // other while both silently shrank).
+  const expectedBaseDirCount = h1Captured
+    ? BASE_CAPTURE_COUNT_H1_PRESENT
+    : BASE_CAPTURE_COUNT_H1_SKIPPED;
+  for (const dir of [
+    "screenshots/light-desktop",
+    "screenshots/light-mobile",
+    "screenshots/dark-desktop",
+    "screenshots/dark-mobile",
+  ]) {
+    const actual = countPngs(dir);
+    if (actual !== expectedBaseDirCount) {
+      throw new Error(
+        `[INS-09] Coverage integrity FAILED: ${dir} has ${actual} files, expected ` +
+          `${expectedBaseDirCount} (${h1Captured ? "H1 present" : "H1 skipped, CO-12"}).`,
+      );
+    }
+  }
+
+  const expectedNonBase: Record<string, number> = {
+    "screenshots/sections": EXPECTED_SECTIONS,
+    "screenshots/viewport-matrix": EXPECTED_VIEWPORT_MATRIX,
+    "screenshots/dpr2": EXPECTED_DPR2,
+    "screenshots/above-fold": EXPECTED_ABOVE_FOLD,
+  };
+  for (const [dir, expected] of Object.entries(expectedNonBase)) {
+    const actual = countPngs(dir);
+    if (actual !== expected) {
+      throw new Error(
+        `[INS-09] Coverage integrity FAILED: ${dir} has ${actual} files, expected ${expected}.`,
+      );
+    }
+  }
 });
 
 // ── Visual Audit ──────────────────────────────────────────────────────────────
@@ -256,6 +455,8 @@ test.describe.serial("Visual Audit", () => {
     // Blur so the ring is absent from the subsequent full-page captures.
     await page.getByTestId("phone-input").blur();
     await captureState(page, "login-phone-step", { stateId: "L1", route: "/login" });
+    // ── CO-05: above-the-fold pass — the "short page" contrast case ──
+    await captureAboveFold(page, "login-phone-step", { stateId: "L1", route: "/login" });
     // ── Note: phone format errors are intentionally unreachable ──
     // request_otp silently returns AccountExists for invalid phone formats
     // (to avoid phone enumeration). No "phone-error" state exists.
@@ -278,6 +479,10 @@ test.describe.serial("Visual Audit", () => {
       "request_otp",
     );
     await expect(page.getByTestId("otp-input")).toBeVisible();
+    // ── CO-02: focus-visible on the OTP input ──
+    await page.getByTestId("otp-input").focus();
+    await captureElementState(page, "login-otp-step", "focus-otp-input");
+    await page.getByTestId("otp-input").blur();
     await captureState(page, "login-otp-step", { stateId: "L5", route: "/login" });
     // ── L7 (login-otp-step-resend-cooldown) removed — identical to L5 ──
     // login.rs seeds a 60s cooldown the moment the OTP step activates, so the
@@ -325,6 +530,9 @@ test.describe.serial("Visual Audit", () => {
     await app.goToDashboard();
     await expect(page.getByTestId("invite-code-list")).toBeVisible();
     await captureState(page, "admin-invite-codes-populated", { stateId: "A61a", route: "/admin" });
+    // ── CO-01: tablet mid-zone + exact breakpoint boundary ──
+    await captureViewportVariant(page, "admin-invite-codes-populated", TABLET_VIEWPORT, "tablet", { stateId: "A61a", route: "/admin" });
+    await captureViewportVariant(page, "admin-invite-codes-populated", BREAKPOINT_VIEWPORT, "breakpoint", { stateId: "A61a", route: "/admin" });
     // ── A62: filter active — fill partial code to narrow the list ──
     const filterInput = page.getByTestId("invite-code-filter-input");
     await filterInput.fill(AUDIT_CODES.A.slice(0, 4));
@@ -332,6 +540,50 @@ test.describe.serial("Visual Audit", () => {
     await captureState(page, "admin-invite-codes-filter-active", { stateId: "A62", route: "/admin" });
     // Clear filter so downstream tests see unfiltered list.
     await filterInput.fill("");
+
+    // ── CO-02: focus-visible on an admin <select> and the filter input ──
+    await page.getByTestId("distributor-select").focus();
+    await captureElementState(page, "admin-invite-codes-populated", "focus-distributor-select");
+    await page.getByTestId("distributor-select").blur();
+
+    await filterInput.focus();
+    await captureElementState(page, "admin-invite-codes-populated", "focus-filter-input");
+    await filterInput.blur();
+
+    // ── CO-06: prefers-reduced-motion — grain overlay + transition suppression ──
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await captureElementState(page, "admin-invite-codes-populated", "reduced-motion");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+
+    // ── MO-01: toast lifecycle — appear, auto-dismiss ──
+    // generate_invite_action fires admin_invite_codes_generated_toast (admin/page.rs:170-178).
+    // [data-state="leaving"] is a genuine ~150ms real-time window (toast.rs:
+    // TOAST_EXIT_MS=3850ms .. TOAST_DISMISS_MS=4000ms). Attempted via page.clock
+    // (deterministic virtual-time control): a throwaway isolated probe confirmed
+    // the transition fires correctly on schedule, but the SAME technique proved
+    // unreliable once embedded after this test's longer preceding action sequence
+    // (distributor-select/filter focus, reduced-motion toggle) — the toast was
+    // fully dismissed (real time, not virtual) by the time the assertion ran,
+    // 3 attempts running. This is a test-harness timing gap, not a src/ defect —
+    // the underlying auto-dismiss mechanism is confirmed correct in isolation.
+    // Dropped the fragile mid-transition capture in favor of two robust checks:
+    // the toast appearing (reliable, confirmed every attempt) and it eventually
+    // clearing (no narrow-window race). Follow-up: `orchestration_log/reference/deferred_items.md`.
+    await triggerInviteCodeGeneration(page);
+    const toast = page.getByTestId("toast");
+    await expect(toast).toHaveAttribute("data-state", "visible");
+    await captureElementState(page, "admin-invite-codes-populated", "toast-visible");
+    // Confirm auto-dismiss completes — robust element-absence check, no timing race.
+    await expect(toast).not.toBeVisible({ timeout: 6000 });
+
+    // ── CO-06 + MO-01: toast under reduced motion — confirms slide-in is suppressed ──
+    // Same document, clock still installed — no navigation, so the fake clock
+    // stays tied to this trigger's timer too (unused here; only "visible" matters).
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await triggerInviteCodeGeneration(page);
+    await expect(toast).toHaveAttribute("data-state", "visible");
+    await captureElementState(page, "admin-invite-codes-populated", "toast-visible-reduced-motion");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
   });
 
   // ── Global: 404 fallback ──────────────────────────────────────────────────────
@@ -450,6 +702,9 @@ test.describe.serial("Visual Audit", () => {
     await app.goToDashboard();
     await expect(page.getByTestId("participant-list")).toBeVisible();
     await captureState(page, "admin-participants-list", { stateId: "A68a", route: "/admin" });
+    // ── CO-01: tablet mid-zone + exact breakpoint boundary (.data-table degradation) ──
+    await captureViewportVariant(page, "admin-participants-list", TABLET_VIEWPORT, "tablet", { stateId: "A68a", route: "/admin" });
+    await captureViewportVariant(page, "admin-participants-list", BREAKPOINT_VIEWPORT, "breakpoint", { stateId: "A68a", route: "/admin" });
   });
 
   // ── Home: no season at all ────────────────────────────────────────────────────
@@ -528,11 +783,23 @@ test.describe.serial("Visual Audit", () => {
     await app.goToDashboard();
     await expect(page.getByTestId("advance-button")).toBeVisible();
     await captureState(page, "admin-signup-phase", { stateId: "A7", route: "/admin" });
+    // ── CO-01: tablet mid-zone + exact breakpoint boundary (stepper strip/compact) ──
+    await captureViewportVariant(page, "admin-signup-phase", TABLET_VIEWPORT, "tablet", { stateId: "A7", route: "/admin" });
+    await captureViewportVariant(page, "admin-signup-phase", BREAKPOINT_VIEWPORT, "breakpoint", { stateId: "A7", route: "/admin" });
+    // ── CO-05: above-the-fold pass — is advance-button reachable without scrolling? ──
+    await captureAboveFold(page, "admin-signup-phase", { stateId: "A7", route: "/admin" });
     // Cancel-confirmation dialog — requires client-side interaction; open, capture, dismiss.
     await expect(page.getByTestId("cancel-button")).toBeEnabled();
     await page.getByTestId("cancel-button").click();
     await expect(page.getByTestId("cancel-confirmation")).toBeVisible();
     await captureSection(page, "admin-signup-phase", "cancel-confirmation");
+    // ── CO-02/CO-03: destructive-variant focus ring (--color-badge-error) + hover ──
+    const cancelConfirmBtn = page.getByTestId("cancel-confirm-button");
+    await cancelConfirmBtn.focus();
+    await captureElementState(page, "admin-signup-phase", "focus-cancel-confirm-button");
+    await cancelConfirmBtn.blur();
+    await cancelConfirmBtn.hover();
+    await captureElementState(page, "admin-signup-phase", "hover-cancel-confirm-button");
     await page.getByTestId("cancel-back-button").click();
     await expect(page.getByTestId("cancel-button")).toBeVisible();
   });
@@ -545,6 +812,15 @@ test.describe.serial("Visual Audit", () => {
     await app.goHome();
     await expect(page.getByTestId("enroll-button")).toBeVisible();
     await captureState(page, "home-enrollment-available", { stateId: "H2b", route: "/" });
+    // ── CO-02/CO-03: primary-button focus ring + hover treatment ──
+    // Captured here, not later — the next test clicks enroll-button, which
+    // then disappears (HomeState transitions to Enrolled).
+    const enrollBtn = page.getByTestId("enroll-button");
+    await enrollBtn.focus();
+    await captureElementState(page, "home-enrollment-available", "focus-enroll-button");
+    await enrollBtn.blur();
+    await enrollBtn.hover();
+    await captureElementState(page, "home-enrollment-available", "hover-enroll-button");
   });
 
   // ── Home: enrolled state ──────────────────────────────────────────────────────
@@ -658,6 +934,9 @@ test.describe.serial("Visual Audit", () => {
     await page.goto("/admin");
     await expect(page.getByTestId("send-assignment-button")).toBeVisible();
     await captureState(page, "admin-delivery-phase-sms-controls", { stateId: "A41", route: "/admin" });
+    // ── CO-01: tablet mid-zone + exact breakpoint boundary (.sms-trigger-action stacking) ──
+    await captureViewportVariant(page, "admin-delivery-phase-sms-controls", TABLET_VIEWPORT, "tablet", { stateId: "A41", route: "/admin" });
+    await captureViewportVariant(page, "admin-delivery-phase-sms-controls", BREAKPOINT_VIEWPORT, "breakpoint", { stateId: "A41", route: "/admin" });
   });
 
   // ── Admin: SMS report after sending ──────────────────────────────────────────
@@ -840,4 +1119,49 @@ test.describe.serial("Visual Audit", () => {
     await captureState(page, "home-enrollment-existing-address", { stateId: "H2a", route: "/" });
   });
 
+});
+
+// ── CO-07: real device-pixel-ratio pass ─────────────────────────────────────────
+//
+// Playwright's `deviceScaleFactor` is fixed at browser-context creation and
+// cannot be changed on an existing page, so this runs in its own context
+// rather than reusing the shared `page` fixture (bypassing the cached-context
+// asset cache — acceptable for 2 shots). Not part of the serial lifecycle
+// chain: it re-authenticates independently and only needs "some" admin/login
+// state to exist, which the prior serial block guarantees by the time it runs
+// (same file, same worker — declaration order is execution order).
+//
+// Targets: the login hero (CyGrotesk heading, the family DPR/hinting risk
+// concerns) and the admin participant list (renders LONG_NAME_A in a table
+// cell — real device pixel density can change legibility outcomes for
+// hairline/sub-glyph rendering).
+test("capture global — DPR-2 (real device pixel ratio)", async ({ browser }) => {
+  const context = await browser.newContext({ deviceScaleFactor: 2 });
+  try {
+    const page = await context.newPage();
+    const app = new MailClubPage(page);
+
+    await page.goto("/login");
+    await expect(page.getByTestId("send-otp-button")).toBeEnabled();
+    await recordScreenshot(
+      page,
+      MOBILE_VIEWPORT,
+      "dpr2/login-phone-step__dpr2.png",
+      "L1",
+      "/login",
+    );
+
+    await app.login(ADMIN_PHONE);
+    await app.goToDashboard();
+    await expect(page.getByTestId("participant-list")).toBeVisible();
+    await recordScreenshot(
+      page,
+      MOBILE_VIEWPORT,
+      "dpr2/admin-participants-list__dpr2.png",
+      "A68a",
+      "/admin",
+    );
+  } finally {
+    await context.close();
+  }
 });
