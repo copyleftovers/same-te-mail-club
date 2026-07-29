@@ -60,7 +60,18 @@ pub enum HomeState {
     /// Delivery phase, participant has confirmed receipt (received or not received).
     /// Carries which outcome was confirmed so the rendered copy can distinguish
     /// "your mail arrived" from "you reported it never arrived" — see `render_receipt_confirmed`.
-    ReceiptConfirmed { status: ReceiptStatus },
+    ///
+    /// Also carries the OUTGOING recipient, identically to `Assigned`. The incoming
+    /// receipt and the outgoing send obligation are independent per-direction facts:
+    /// confirming that your own mail arrived does not mean you have posted yours, so
+    /// the recipient's address must survive this transition.
+    ReceiptConfirmed {
+        status: ReceiptStatus,
+        recipient_name: String,
+        recipient_phone: String,
+        recipient_city: String,
+        recipient_branch_number: i32,
+    },
 
     /// Season is complete.
     Complete,
@@ -240,7 +251,13 @@ async fn resolve_delivery_state(
 
     match incoming_status {
         Some(status @ (ReceiptStatus::Received | ReceiptStatus::NotReceived)) => {
-            Ok(HomeState::ReceiptConfirmed { status })
+            Ok(HomeState::ReceiptConfirmed {
+                status,
+                recipient_name: a.recipient_name,
+                recipient_phone: a.recipient_phone,
+                recipient_city: a.nova_poshta_city,
+                recipient_branch_number: a.nova_poshta_number,
+            })
         }
         _ => Ok(HomeState::Assigned {
             recipient_name: a.recipient_name,
@@ -827,14 +844,14 @@ fn render_enrollment_open(
                         // Framed card + explicit "saved" label distinguishes this
                         // reuse-my-address branch from the fresh-entry input fields
                         // (the None arm below), which otherwise occupy the same slot.
-                        <article class="card" data-testid="existing-address">
+                        <article class="postcard" data-testid="existing-address">
                             <dl class="info-list">
                                 <div class="info-item">
                                     <dt class="info-label">{td!(Locale::uk, home_saved_address_label)}</dt>
                                     <dd class="info-value">{branch_text}</dd>
                                 </div>
                             </dl>
-                            <p class="text-[length:var(--text-secondary)] text-(--color-text-muted) mt-(--density-space-sm)">
+                            <p class="postcard-note">
                                 {td!(Locale::uk, home_saved_address_note)}
                             </p>
                         </article>
@@ -847,7 +864,7 @@ fn render_enrollment_open(
                 },
                 None => view! {
                     <input type="hidden" name="use_existing_address" value="false" />
-                    <div class="flex flex-col gap-(--density-space-md) sm:flex-row sm:gap-(--density-space-sm)">
+                    <div class="flex flex-col gap-(--density-space-md) sm:flex-row sm:gap-(--density-space-sm) max-w-(--size-action-max)">
                         <div class="field sm:w-1/2">
                             <label class="field-label" for="enroll-city">
                                 {td!(Locale::uk, home_city_label)}
@@ -994,7 +1011,7 @@ fn render_receipt_form(
                         aria-describedby="action-error"
                     ></textarea>
                 </div>
-                <div class="btn-group">
+                <div class="btn-group" data-fit="equal">
                     <button
                         class="btn"
                         type="submit"
@@ -1030,16 +1047,19 @@ fn render_receipt_form(
     }
 }
 
-fn render_assignment_details(
+/// Render the outgoing recipient's postcard — the ONE owner of this markup.
+///
+/// Two consumers: the delivery state that still shows the receipt form
+/// ([`render_assignment_details`]) and the state after this participant confirmed
+/// their OWN incoming mail ([`render_receipt_confirmed`]). The send obligation and
+/// the receipt confirmation are independent per-direction facts (story 2.3 vs 2.4),
+/// so confirming receipt must not hide who this participant still owes a letter.
+fn render_recipient_postcard(
     recipient_name: &str,
     recipient_phone: &str,
     recipient_city: &str,
     recipient_branch_number: i32,
-    receipt_action: ServerAction<ConfirmReceipt>,
-    hydrated: ReadSignal<bool>,
 ) -> AnyView {
-    let receipt_pending = receipt_action.pending();
-
     let recipient_branch_text = td!(
         Locale::uk,
         home_recipient_branch,
@@ -1048,10 +1068,7 @@ fn render_assignment_details(
     );
 
     view! {
-        <h1>{td!(Locale::uk, home_assigned_heading)}</h1>
-        <p>{td!(Locale::uk, home_send_instructions)}</p>
-
-        <article class="card">
+        <article class="postcard">
             <h3 data-testid="recipient-name">
                 {recipient_name.to_string()}
             </h3>
@@ -1076,6 +1093,30 @@ fn render_assignment_details(
                 </div>
             </dl>
         </article>
+    }
+    .into_any()
+}
+
+fn render_assignment_details(
+    recipient_name: &str,
+    recipient_phone: &str,
+    recipient_city: &str,
+    recipient_branch_number: i32,
+    receipt_action: ServerAction<ConfirmReceipt>,
+    hydrated: ReadSignal<bool>,
+) -> AnyView {
+    let receipt_pending = receipt_action.pending();
+
+    view! {
+        <h1>{td!(Locale::uk, home_assigned_heading)}</h1>
+        <p>{td!(Locale::uk, home_send_instructions)}</p>
+
+        {render_recipient_postcard(
+            recipient_name,
+            recipient_phone,
+            recipient_city,
+            recipient_branch_number,
+        )}
 
         {render_receipt_form(receipt_action, receipt_pending, hydrated)}
     }
@@ -1088,27 +1129,46 @@ fn render_assignment_details(
 /// see that fact reflected back, not the same "thank you" copy shown for a
 /// successful delivery. `NoResponse` cannot reach here — `resolve_delivery_state`
 /// only produces `HomeState::ReceiptConfirmed` for `Received`/`NotReceived`.
-fn render_receipt_confirmed(status: ReceiptStatus) -> AnyView {
-    match status {
-        ReceiptStatus::NotReceived => view! {
-            <div class="empty-state">
-                <h1 class="empty-state-headline">{td!(Locale::uk, home_not_received_heading)}</h1>
-                <p class="empty-state-body" data-testid="receipt-thanks">
-                    {td!(Locale::uk, home_reported_label)}
-                </p>
-            </div>
-        }
-        .into_any(),
-        ReceiptStatus::Received | ReceiptStatus::NoResponse => view! {
-            <div class="empty-state">
-                <h1 class="empty-state-headline">{td!(Locale::uk, home_thanks_heading)}</h1>
-                <p class="empty-state-body" data-testid="receipt-thanks">
-                    {td!(Locale::uk, home_received_confirmed_body)}
-                </p>
-            </div>
-        }
-        .into_any(),
+///
+/// The recipient postcard stays: confirming an INCOMING receipt says nothing about
+/// whether this participant has posted their own OUTGOING letter, so the send
+/// obligation must remain on screen. That content is why this state is top-flow
+/// rather than a centred `.empty-state` — a centred headline above a full-width
+/// left-aligned card would put two alignments in one column.
+fn render_receipt_confirmed(
+    status: ReceiptStatus,
+    recipient_name: &str,
+    recipient_phone: &str,
+    recipient_city: &str,
+    recipient_branch_number: i32,
+) -> AnyView {
+    // td_string! (not td!): td! expands to a distinct opaque closure type per call
+    // site, so two match arms returning td! values cannot unify. Selecting Strings
+    // keeps ONE view below instead of duplicating it per status.
+    let (heading, body) = match status {
+        ReceiptStatus::NotReceived => (
+            td_string!(Locale::uk, home_not_received_heading),
+            td_string!(Locale::uk, home_reported_label),
+        ),
+        ReceiptStatus::Received | ReceiptStatus::NoResponse => (
+            td_string!(Locale::uk, home_thanks_heading),
+            td_string!(Locale::uk, home_received_confirmed_body),
+        ),
+    };
+
+    view! {
+        <h1>{heading}</h1>
+        <p data-testid="receipt-thanks">{body}</p>
+        <p>{td!(Locale::uk, home_send_instructions)}</p>
+
+        {render_recipient_postcard(
+            recipient_name,
+            recipient_phone,
+            recipient_city,
+            recipient_branch_number,
+        )}
     }
+    .into_any()
 }
 
 // The `view!` macro's HTML attribute verbosity inflates line count beyond what
@@ -1181,12 +1241,13 @@ fn render_home_state(
         }
         .into_any(),
 
+        // No process-status chip. A badge states a record's status; this state has
+        // no record to label — the participant has nothing to act on and nothing to
+        // track. The heading and the description already say what is happening, so
+        // the chip only restated them in a colour reserved for real statuses.
         HomeState::Assigning => view! {
             <div class="empty-state">
                 <h1 class="empty-state-headline">{td!(Locale::uk, home_assigning_heading)}</h1>
-                <span class="badge" data-status="ready" data-testid="assigning-in-progress-badge">
-                    {td!(Locale::uk, home_assigning_in_progress_label)}
-                </span>
                 <p class="empty-state-body">{td!(Locale::uk, home_assigning_desc)}</p>
             </div>
         }
@@ -1206,7 +1267,19 @@ fn render_home_state(
             hydrated,
         ),
 
-        HomeState::ReceiptConfirmed { status } => render_receipt_confirmed(status),
+        HomeState::ReceiptConfirmed {
+            status,
+            recipient_name,
+            recipient_phone,
+            recipient_city,
+            recipient_branch_number,
+        } => render_receipt_confirmed(
+            status,
+            &recipient_name,
+            &recipient_phone,
+            &recipient_city,
+            recipient_branch_number,
+        ),
 
         HomeState::Complete => view! {
             <div class="empty-state">
