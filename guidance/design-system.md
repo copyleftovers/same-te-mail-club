@@ -207,6 +207,8 @@ States:
 
 Structure: `.field` > `.field-label` + `.field-input` + `.field-error`
 
+`.field-row` — two fields on one row at ≥640px, stacked below it (home's fresh-address enrollment pair). The container is the **single owner of both boundaries**: its `gap` spaces the fields on whichever axis they currently run, and `.field + .field`'s stacking margin is nulled inside it. Members declare `flex: 1 1 0`, not a `w-1/2` call-site utility. Capped to `--size-action-max` so the pair measures with every other control.
+
 - Label: Mont 600, text-sm, `--color-text`
 - Input: Mont 400, text-base, 1.5px border `--color-brand-gray`, `border-radius: --radius-md` (0.5rem), padding `0.625rem 0.75rem`
 - Error: Mont 400, text-sm, `--color-error`, `aria-live="assertive"`
@@ -349,6 +351,27 @@ Auth-card boundary → owner → painted gap (light-mobile; desktop within 1px).
 | field → field | `.field + .field` | md | 24px |
 | primary → first meta action | `.auth-card .btn-group { margin-top }` | md | 35px — 20px + the link button's 15px ink inset |
 | meta → meta | `.btn-group[data-direction="column"]` | `gap: 0` | 30px — entirely the two 15px ink insets |
+
+Participant-home boundary → owner → painted gap (measured light-desktop; mobile within 1px unless noted). Home's content-to-action boundary is **`md`**, deliberately ≠ the auth card's `lg` above: the auth card is a single-task envelope, home is a page of prose that ends in one action.
+
+| Boundary | Owner | Token | Painted |
+|---|---|---|---|
+| p → p | `.prose-page p { margin-bottom }` | sm | 12px declared; 16–27px painted — varies with whether the preceding line ends on a descender. Single owner; the spread is ink, not spacing. |
+| `p.deadline` → postcard / → form | same | sm | 18px |
+| stamp → address block | `.postcard { gap }` | md | 21px |
+| `.info-label` → `.info-value` | `.info-item { gap }` | `spacing*0.5` | 11–12px |
+| `.info-item` → `.info-item` | `.info-list { gap }` | sm | 19px |
+| h3 → address block | `.postcard { gap }` | md | 23px |
+| field → field (stacked) | `.field-row { gap }` | md | 25px — matches the auth card's `field → field` above, which is the point of nulling `.field + .field` there |
+| postcard → CTA · field-row → CTA | `.page-frame > .prose-page form > .btn:not(:first-child)` | md | 20px |
+| textarea → button pair | `.page-frame > .prose-page form > .btn-group:not(:first-child)` | md | 20px |
+| button ↔ button (in pair) | `.btn-group { gap }` | sm | 12px |
+| postcard → receipt `<section>` | `.prose-page > :where(…) + :where(…)` | lg | 33px |
+
+Two traps this map encodes:
+
+- **Never add a vertical margin to a direct child of `.prose-page`.** Inside `.page-frame` that element is a flex container, so margins between its children **do not collapse** — a new `margin-top` would *sum* with the preceding element's `margin-bottom` and silently promote a 12px within-section boundary to 32px. The content-to-action rules above are scoped inside `form >` for exactly this reason: `<form>` is a normal block container, where margins collapse and no child carries a `margin-bottom`.
+- **Sibling adjacency is not a boundary owner in a row.** `.field + .field` is the *stacking* owner; inside `.field-row` it both shifted the side-by-side field 20px down and summed with the container's gap when stacked (45px painted vs the canonical 24px). A row's `gap` owns both axes; the sibling margin is nulled there.
 
 ---
 
