@@ -247,6 +247,7 @@ pub const WORD_LIST: &[&str] = &[
 /// # Panics
 ///
 /// Panics if `WORD_LIST` has fewer than 2 entries (compile-time guarantee violated).
+// Compiles under `ssr` (server) or `test` (bare `cargo test`) — never `hydrate`; keeps this out of the WASM client bundle.
 #[cfg(any(feature = "ssr", test))]
 #[must_use]
 pub fn pick_two_words(rng: &mut impl rand::Rng) -> (&'static str, &'static str) {

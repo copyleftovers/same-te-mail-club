@@ -1,3 +1,4 @@
+// Compiles under `ssr` (server) or `test` (bare `cargo test`) — never `hydrate`; keeps this out of the WASM client bundle.
 #[cfg(any(feature = "ssr", test))]
 use phonenumber::country;
 
@@ -11,6 +12,7 @@ use phonenumber::country;
 ///
 /// Returns `Err(InvalidFormat)` for structurally invalid numbers and
 /// `Err(NotUkrainian)` for valid numbers outside the +380 country code.
+// Compiles under `ssr` (server) or `test` (bare `cargo test`) — never `hydrate`; keeps this out of the WASM client bundle.
 #[cfg(any(feature = "ssr", test))]
 pub fn normalize(raw: &str) -> Result<String, PhoneError> {
     // Strip whitespace, hyphens, parentheses, dots
@@ -51,6 +53,7 @@ pub fn normalize(raw: &str) -> Result<String, PhoneError> {
     Ok(phonenumber::format(&parsed).to_string())
 }
 
+// Compiles under `ssr` (server) or `test` (bare `cargo test`) — never `hydrate`; keeps this out of the WASM client bundle.
 #[cfg(any(feature = "ssr", test))]
 #[derive(Debug, thiserror::Error)]
 pub enum PhoneError {
