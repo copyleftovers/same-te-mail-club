@@ -634,6 +634,37 @@
     margin-top: var(--density-space-lg);
   }
 
+  /* Prose -> postcard boundary. Ancestry VERIFIED in the rendered DOM, not
+     inferred from source: the two delivery postcards render as
+     `div.prose-page > article.postcard` with a <p> immediately before them, while
+     the enrollment postcard renders as `div.prose-page > form > article.postcard`
+     as that form's FIRST child -- so it has no prose boundary to own, and the `>`
+     combinator here correctly excludes it rather than silently no-opping on it.
+     The generic `> :where(section, article, ...) + :where(...)` rule above cannot
+     reach this boundary at all: it requires BOTH sides to be in its list, and the
+     preceding sibling is a <p>.
+
+     ONE owner, following the `.postcard h3, .postcard p { margin-bottom: 0 }`
+     precedent: the paragraph's own margin-bottom is nulled where a postcard
+     follows it, and the postcard then declares the whole boundary. Nulling is
+     required, not tidiness -- `.page-frame > .prose-page` is a FLEX container, so
+     margins do not collapse and two owners would SUM (12 + 32 = 44px) instead of
+     resolving to 32px.
+
+     Why 32px: prose line pitch is 29.4px (--text-body 1.05rem x 1.75). 32px gap
+     + 1px border + 20px padding + the card's own first-line half-leading puts the
+     card's first line ~59px below the last prose line -- exactly TWO pitches, so
+     the card starts ON the reading rhythm. The shipped boundary was the
+     paragraph's 12px margin alone, well inside a single pitch, which is why the
+     card read as interrupting the text rather than following it. */
+  .prose-page > p:has(+ .postcard) {
+    margin-bottom: 0;
+  }
+
+  .prose-page > p + .postcard {
+    margin-top: var(--density-space-lg);
+  }
+
   /* The label/value grid — scoped :not(.info-list) so it does NOT capture the
      .info-list <dl> (home recipient card), which is authored as a flex column via
      .info-list/.info-item/.info-label/.info-value. Without the exclusion the grid
@@ -1048,9 +1079,16 @@
      text block, so the eye tries to read through it; at 3/2 it is unmistakably an
      object and stops expecting line continuity.
 
-     min-height: fit-content makes the ratio a FLOOR, never a clip -- a longer
-     address that wraps past the ratio height grows the box instead of
-     overflowing it. Content can always win.
+     The ratio is a FLOOR, never a clip, and that comes FREE from aspect-ratio
+     alone -- do not add a min-height to buy it. With height:auto the initial
+     `min-height: auto` resolves to the box's content-based minimum, so content
+     taller than the ratio grows the box instead of spilling out of it. Measured
+     in this engine at 343px wide: short content 343x228.7 (ratio 1.500), tall
+     content 343x282 with zero overflow. Declaring min-height: fit-content --
+     or max-content, or min-content -- REPLACES that automatic content minimum
+     and breaks the floor: all three measured the box pinned at 228.7px while its
+     content needed 260px, spilling 33px past the border (home-receipt-not-received
+     at mobile, both modes). Fewer declarations, correct behaviour.
 
      display:flow-root, NOT flex: the stamp is a float (the only primitive that
      corners a box AND flows text beside it), and floats do not apply to flex
@@ -1061,7 +1099,6 @@
      owns them identically without dictating the layout. */
   .postcard {
     aspect-ratio: 3 / 2;
-    min-height: fit-content;
     display: flow-root;
     background: var(--color-surface-raised);
     border: 1px solid oklch(from var(--color-border) l c h / 0.15); /* structural: 1px card border */
