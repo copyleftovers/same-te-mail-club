@@ -1172,6 +1172,15 @@ test.describe.serial("Visual Audit", () => {
     await app.goToDashboard();
     await expect(page.locator("main")).toBeVisible();
     await captureState(page, "admin-season-cancelled", { stateId: "A52", route: "/admin" });
+    // ── The create-form-after-terminal-season state (admin/page.rs:791-806,
+    // render_create_form with CreateFormContext::AfterTerminalSeason) already
+    // renders below the summary in the full-page shot above — it is NOT the
+    // unreachable admin-no-season-create-form-available state (that one
+    // requires zero season rows to ever have existed; this one requires a
+    // TERMINAL season row, the opposite precondition, and IS reachable here).
+    // A dedicated section crop gives it its own reviewable file — the
+    // full-page shot buries the form far down a long scrolled screenshot.
+    await captureSection(page, "admin-season-cancelled", "create-season-form");
   });
 
   test("capture home — cancelled season state", async ({ page }) => {
