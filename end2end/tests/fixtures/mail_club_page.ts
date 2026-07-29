@@ -411,6 +411,9 @@ export class MailClubPage {
     // Wait for hydration — the row being visible means data loaded and the page rendered.
     await expect(row).toBeVisible();
     await row.getByTestId("deactivate-button").click();
+    // Confirm gate (UX-02) — mirrors cancel-season's Show-gated dialog.
+    await expect(row.getByTestId("deactivate-confirm-button")).toBeVisible();
+    await row.getByTestId("deactivate-confirm-button").click();
     // Wait for refetch to complete — inactive status appears.
     await expect(this.page.getByTestId("inactive-status")).toBeVisible();
   }

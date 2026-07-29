@@ -2140,6 +2140,14 @@ fn ParticipantListSection(
                                                                 p.status,
                                                                 crate::types::UserStatus::Active
                                                             );
+                                                            // Per-row confirm gate (UX-02): mirrors the
+                                                            // cancel-season Show-gated dialog. A fresh
+                                                            // signal per row is safe — the whole `<For>`
+                                                            // children closure re-runs on every
+                                                            // deactivate_action success (resource
+                                                            // refetch), discarding stale confirm state
+                                                            // along with it.
+                                                            let (confirming, set_confirming) = signal(false);
                                                             view! {
                                                                 <tr data-testid="participant-row">
                                                                     <td data-testid="participant-name-cell">
@@ -2176,38 +2184,79 @@ fn ParticipantListSection(
                                                                             let deactivate_pending = deactivate_action.pending();
                                                                             if active {
                                                                                 view! {
-                                                                                    <leptos::form::ActionForm action=deactivate_action>
-                                                                                        <input
-                                                                                            type="hidden"
-                                                                                            name="user_id"
-                                                                                            value=uid_str
-                                                                                        />
+                                                                                    <Show
+                                                                                        when=move || !confirming.get()
+                                                                                        fallback=move || {
+                                                                                            let uid_str = uid_str.clone();
+                                                                                            view! {
+                                                                                                <div data-testid="deactivate-confirmation">
+                                                                                                    <p>{t!(i18n, participants_deactivate_confirm_prompt)}</p>
+                                                                                                    // Adjacent Так/Ні buttons use the
+                                                                                                    // .btn-group primitive, matching
+                                                                                                    // cancel-season (S7).
+                                                                                                    <div class="btn-group mt-(--density-space-sm)">
+                                                                                                        <leptos::form::ActionForm action=deactivate_action>
+                                                                                                            <input
+                                                                                                                type="hidden"
+                                                                                                                name="user_id"
+                                                                                                                value=uid_str
+                                                                                                            />
+                                                                                                            <button
+                                                                                                                class="btn"
+                                                                                                                data-variant="destructive"
+                                                                                                                data-size="sm"
+                                                                                                                type="submit"
+                                                                                                                data-testid="deactivate-confirm-button"
+                                                                                                                disabled=move || {
+                                                                                                                    deactivate_pending.get() || !hydrated.get()
+                                                                                                                }
+                                                                                                                attr:aria-busy=move || deactivate_pending.get().then_some("true")
+                                                                                                            >
+                                                                                                                {move || if deactivate_pending.get() {
+                                                                                                                    t!(i18n, admin_participant_deactivating_loading).into_any()
+                                                                                                                } else {
+                                                                                                                    t!(
+                                                                                                                        i18n,
+                                                                                                                        participants_deactivate_confirm_yes
+                                                                                                                    )
+                                                                                                                    .into_any()
+                                                                                                                }}
+                                                                                                            </button>
+                                                                                                        </leptos::form::ActionForm>
+                                                                                                        <button
+                                                                                                            class="btn"
+                                                                                                            data-variant="secondary"
+                                                                                                            data-size="sm"
+                                                                                                            type="button"
+                                                                                                            data-testid="deactivate-back-button"
+                                                                                                            on:click=move |_| set_confirming.set(false)
+                                                                                                        >
+                                                                                                            {t!(i18n, participants_deactivate_confirm_no)}
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            }
+                                                                                        }
+                                                                                    >
                                                                                         // Secondary variant (FU-20): same
                                                                                         // rationale as invite-code revoke —
-                                                                                        // frequent, low-consequence, kept
-                                                                                        // off destructive-red.
+                                                                                        // frequent, low-consequence, kept off
+                                                                                        // destructive-red. The confirm step
+                                                                                        // above (UX-02) is what makes
+                                                                                        // deactivate irreversible-safe, not
+                                                                                        // the button color.
                                                                                         <button
                                                                                             class="btn"
                                                                                             data-variant="secondary"
                                                                                             data-size="sm"
-                                                                                            type="submit"
+                                                                                            type="button"
                                                                                             data-testid="deactivate-button"
-                                                                                            disabled=move || {
-                                                                                                deactivate_pending.get() || !hydrated.get()
-                                                                                            }
-                                                                                            attr:aria-busy=move || deactivate_pending.get().then_some("true")
+                                                                                            disabled=move || !hydrated.get()
+                                                                                            on:click=move |_| set_confirming.set(true)
                                                                                         >
-                                                                                            {move || if deactivate_pending.get() {
-                                                                                                t!(i18n, admin_participant_deactivating_loading).into_any()
-                                                                                            } else {
-                                                                                                t!(
-                                                                                                    i18n,
-                                                                                                    participants_deactivate_button
-                                                                                                )
-                                                                                                .into_any()
-                                                                                            }}
+                                                                                            {t!(i18n, participants_deactivate_button)}
                                                                                         </button>
-                                                                                    </leptos::form::ActionForm>
+                                                                                    </Show>
                                                                                 }
                                                                                 .into_any()
                                                                             } else {
