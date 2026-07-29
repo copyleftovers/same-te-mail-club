@@ -297,6 +297,47 @@ async function captureSection(
   addManifestEntry(`sections/${filename}`, stateName, "");
 }
 
+// ── DB seeding for the addressless enrollment arm ──────────────────────────────
+//
+// `render_enrollment_open`'s fresh-entry arm (home.rs, `existing_address: None`
+// — two visible city/branch fields) is NOT reachable by navigation. AuthGuard
+// blocks `/` until `users.onboarded = true`, and `complete_onboarding` always
+// upserts the delivery address before setting that flag; no code path anywhere
+// deletes a `delivery_addresses` row. The arm is nonetheless live defensive code
+// — `enroll_in_season` independently re-checks `has_address` and carries its own
+// localized error — and it renders real pixels that a visual review must judge,
+// so the only honest way to capture it is to produce the data state directly.
+//
+// The deletion is self-healing: the very next test enrolls participant A with an
+// explicit city + branch, and the server upserts the row back, so every
+// downstream capture (including the saved-address arm in Pass C) sees the
+// address again.
+//
+// Same guard as visual-audit-cohort.spec.ts: refuse to touch the shared `samete`
+// DB even if the harness env were wrong.
+function assertSiblingDatabaseUrl(rawUrl: string | undefined): string {
+  if (!rawUrl) {
+    throw new Error(
+      "DATABASE_URL is not set — seeding the addressless arm requires the harness-injected sibling DB URL",
+    );
+  }
+  const dbName = new URL(rawUrl).pathname.replace(/^\//, "");
+  if (dbName === "samete") {
+    throw new Error(
+      "DATABASE_URL points at the shared 'samete' DB — refusing to mutate; the visual pass must target a samete_<suffix> sibling",
+    );
+  }
+  return rawUrl;
+}
+
+function deleteDeliveryAddress(phone: string): void {
+  const databaseUrl = assertSiblingDatabaseUrl(process.env.DATABASE_URL);
+  execSync(
+    `psql "${databaseUrl}" -v ON_ERROR_STOP=1 -c "DELETE FROM delivery_addresses WHERE user_id = (SELECT id FROM users WHERE phone = '${phone}')"`,
+    { stdio: "inherit" },
+  );
+}
+
 // ── Directory creation + stale-file cleanup ────────────────────────────────────
 
 test.beforeAll(() => {
@@ -814,18 +855,30 @@ test.describe.serial("Visual Audit", () => {
     await expect(page.getByTestId("cancel-button")).toBeVisible();
   });
 
-  // ── Home: enrollment available ────────────────────────────────────────────────
+  // ── Home: enrollment open, fresh-address arm ──────────────────────────────────
+  //
+  // This slot previously logged in as participant A and named the result
+  // "home-enrollment-available" — but A had onboarded with an address, so it
+  // rendered the SAVED-ADDRESS arm, byte-for-byte the same render as H2a below.
+  // Two files, one state: the fresh-entry arm had no capture anywhere. Seeding A
+  // addressless (see deleteDeliveryAddress) makes this slot the fresh-entry arm
+  // it was always meant to be, and the name now says which arm it is.
 
-  test("capture home — enrollment available", async ({ page }) => {
+  test("capture home — enrollment open with fresh address entry", async ({ page }) => {
     const app = new MailClubPage(page);
+    deleteDeliveryAddress(AUDIT_PHONES.A);
     await app.login(AUDIT_PHONES.A);
     await app.goHome();
     await expect(page.getByTestId("enroll-button")).toBeVisible();
-    await captureState(page, "home-enrollment-available", { stateId: "H2b", route: "/" });
+    // Truthfulness assertion: the visible city field is what distinguishes this
+    // arm from the saved-address arm. Without it a seeding regression would
+    // silently re-capture H2a's render under this name — the original defect.
+    await expect(page.getByTestId("np-city-input")).toBeVisible();
+    await captureState(page, "home-enrollment-fresh-address", { stateId: "H2b", route: "/" });
     // ── CO-02/CO-03: primary-button focus ring + hover treatment ──
     // Captured here, not later — the next test clicks enroll-button, which
     // then disappears (HomeState transitions to Enrolled).
-    await captureFocusState(page, page.getByTestId("enroll-button"), "home-enrollment-available", "enroll-button", { hover: true });
+    await captureFocusState(page, page.getByTestId("enroll-button"), "home-enrollment-fresh-address", "enroll-button", { hover: true });
   });
 
   // ── Home: enrolled state ──────────────────────────────────────────────────────
@@ -1103,9 +1156,11 @@ test.describe.serial("Visual Audit", () => {
   });
 
   // ── Pass C: existing-address enrollment ──────────────────────────────────────
-  // Create a third season. Participant A already has an address from the first
-  // enrollment. The EnrollmentOpen state shows the existing-address branch
-  // (info-list display, hidden inputs, no text fields visible).
+  // Create a third season. Participant A's address was restored by the first
+  // enrollment's upsert (H2b deletes it to reach the fresh-entry arm), so the
+  // EnrollmentOpen state here shows the existing-address branch (postcard with
+  // the info-list, hidden inputs, no text fields visible) — a genuinely
+  // different render from H2b's, which is the point of the pair.
 
   test("setup — create and launch third season for existing-address capture", async ({ page }) => {
     const app = new MailClubPage(page);
