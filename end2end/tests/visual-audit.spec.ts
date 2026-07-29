@@ -297,47 +297,6 @@ async function captureSection(
   addManifestEntry(`sections/${filename}`, stateName, "");
 }
 
-// ── DB seeding for the addressless enrollment arm ──────────────────────────────
-//
-// `render_enrollment_open`'s fresh-entry arm (home.rs, `existing_address: None`
-// — two visible city/branch fields) is NOT reachable by navigation. AuthGuard
-// blocks `/` until `users.onboarded = true`, and `complete_onboarding` always
-// upserts the delivery address before setting that flag; no code path anywhere
-// deletes a `delivery_addresses` row. The arm is nonetheless live defensive code
-// — `enroll_in_season` independently re-checks `has_address` and carries its own
-// localized error — and it renders real pixels that a visual review must judge,
-// so the only honest way to capture it is to produce the data state directly.
-//
-// The deletion is self-healing: the very next test enrolls participant A with an
-// explicit city + branch, and the server upserts the row back, so every
-// downstream capture (including the saved-address arm in Pass C) sees the
-// address again.
-//
-// Same guard as visual-audit-cohort.spec.ts: refuse to touch the shared `samete`
-// DB even if the harness env were wrong.
-function assertSiblingDatabaseUrl(rawUrl: string | undefined): string {
-  if (!rawUrl) {
-    throw new Error(
-      "DATABASE_URL is not set — seeding the addressless arm requires the harness-injected sibling DB URL",
-    );
-  }
-  const dbName = new URL(rawUrl).pathname.replace(/^\//, "");
-  if (dbName === "samete") {
-    throw new Error(
-      "DATABASE_URL points at the shared 'samete' DB — refusing to mutate; the visual pass must target a samete_<suffix> sibling",
-    );
-  }
-  return rawUrl;
-}
-
-function deleteDeliveryAddress(phone: string): void {
-  const databaseUrl = assertSiblingDatabaseUrl(process.env.DATABASE_URL);
-  execSync(
-    `psql "${databaseUrl}" -v ON_ERROR_STOP=1 -c "DELETE FROM delivery_addresses WHERE user_id = (SELECT id FROM users WHERE phone = '${phone}')"`,
-    { stdio: "inherit" },
-  );
-}
-
 // ── Directory creation + stale-file cleanup ────────────────────────────────────
 
 test.beforeAll(() => {
@@ -370,9 +329,14 @@ test.beforeAll(() => {
 // admin-participants-mixed-statuses) — verified empirically via grep count
 // (16 -> 17), not assumed. Update these constants when adding or removing
 // capture calls.
+//
+// 2026-07-29: 52 -> 51. The H2b enrollment capture was REMOVED (its arm is
+// unreachable by design — see the removal note in the Visual Audit block), so
+// captureState drops 35 -> 34. The captureElementState total is unchanged at 17:
+// H2b's enroll-button focus/hover call was relocated to H2a, not deleted.
 
-const BASE_CAPTURE_COUNT_H1_PRESENT = 52; // 35 captureState + 17 captureElementState (6 baseline + 10 INS-01 + 1 UX-02)
-const BASE_CAPTURE_COUNT_H1_SKIPPED = 51; // same, minus H1 (CO-12: skipped under mode=full)
+const BASE_CAPTURE_COUNT_H1_PRESENT = 51; // 34 captureState + 17 captureElementState (6 baseline + 10 INS-01 + 1 UX-02)
+const BASE_CAPTURE_COUNT_H1_SKIPPED = 50; // same, minus H1 (CO-12: skipped under mode=full)
 const EXPECTED_SECTIONS = 3;
 const EXPECTED_VIEWPORT_MATRIX = 8; // 4 states × {tablet, breakpoint}
 const EXPECTED_DPR2 = 2; // 2 states × 1 DPR-2 shot each
@@ -855,31 +819,36 @@ test.describe.serial("Visual Audit", () => {
     await expect(page.getByTestId("cancel-button")).toBeVisible();
   });
 
-  // ── Home: enrollment open, fresh-address arm ──────────────────────────────────
+  // ── H2b REMOVED: the fresh-address enrollment arm is unreachable by design ────
   //
-  // This slot previously logged in as participant A and named the result
-  // "home-enrollment-available" — but A had onboarded with an address, so it
-  // rendered the SAVED-ADDRESS arm, byte-for-byte the same render as H2a below.
-  // Two files, one state: the fresh-entry arm had no capture anywhere. Seeding A
-  // addressless (see deleteDeliveryAddress) makes this slot the fresh-entry arm
-  // it was always meant to be, and the name now says which arm it is.
-
-  test("capture home — enrollment open with fresh address entry", async ({ page }) => {
-    const app = new MailClubPage(page);
-    deleteDeliveryAddress(AUDIT_PHONES.A);
-    await app.login(AUDIT_PHONES.A);
-    await app.goHome();
-    await expect(page.getByTestId("enroll-button")).toBeVisible();
-    // Truthfulness assertion: the visible city field is what distinguishes this
-    // arm from the saved-address arm. Without it a seeding regression would
-    // silently re-capture H2a's render under this name — the original defect.
-    await expect(page.getByTestId("np-city-input")).toBeVisible();
-    await captureState(page, "home-enrollment-fresh-address", { stateId: "H2b", route: "/" });
-    // ── CO-02/CO-03: primary-button focus ring + hover treatment ──
-    // Captured here, not later — the next test clicks enroll-button, which
-    // then disappears (HomeState transitions to Enrolled).
-    await captureFocusState(page, page.getByTestId("enroll-button"), "home-enrollment-fresh-address", "enroll-button", { hover: true });
-  });
+  // This slot used to log in as participant A and capture "home-enrollment-available",
+  // intending `render_enrollment_open`'s fresh-entry arm (`existing_address: None`
+  // — two visible city/branch fields). It never showed that arm. A had already
+  // onboarded with an address, so it rendered the SAVED-ADDRESS arm — byte-for-byte
+  // the same state as `home-enrollment-existing-address` (H2a) below. Two files,
+  // one render.
+  //
+  // The fresh-entry arm cannot be reached by any navigation, so there is no
+  // participant to point this capture at:
+  //   1. `AuthGuard(require_onboarded = true)` (app.rs) redirects `/` to
+  //      `/onboarding` until `users.onboarded = true`, so an addressless
+  //      participant can never load the home page.
+  //   2. `complete_onboarding` (onboarding.rs) upserts the `delivery_addresses`
+  //      row BEFORE setting `onboarded = true`, so the flag never precedes the row.
+  //   3. No code path anywhere deletes a `delivery_addresses` row — the only SQL
+  //      touching that table is two upserts (onboarding.rs, home.rs
+  //      `enroll_in_season`) and two reads (home.rs).
+  //
+  // So the arm is live DEFENSIVE code — `enroll_in_season` independently re-checks
+  // `has_address` and carries its own localized error — but not a user-reachable
+  // STATE. Per project precedent (2026-07-11), a state that is unreachable by
+  // design is removed from the capture suite with a source-cited reason, never
+  // synthesized: a DB-fabricated render would sit in review as if a real user
+  // could see it. The suite therefore keeps ONE enrollment state, H2a, which is
+  // the only reachable arm.
+  //
+  // The enroll-button focus/hover captures that lived here moved to H2a — the
+  // button is reachable and focusable there, so that coverage is unaffected.
 
   // ── Home: enrolled state ──────────────────────────────────────────────────────
 
@@ -1156,11 +1125,11 @@ test.describe.serial("Visual Audit", () => {
   });
 
   // ── Pass C: existing-address enrollment ──────────────────────────────────────
-  // Create a third season. Participant A's address was restored by the first
-  // enrollment's upsert (H2b deletes it to reach the fresh-entry arm), so the
-  // EnrollmentOpen state here shows the existing-address branch (postcard with
-  // the info-list, hidden inputs, no text fields visible) — a genuinely
-  // different render from H2b's, which is the point of the pair.
+  // Create a third season. Participant A has had a delivery address since
+  // onboarding, so the EnrollmentOpen state here shows the existing-address branch
+  // (postcard with the info-list, hidden inputs, no text fields visible). This is
+  // the suite's ONE enrollment state — the fresh-entry branch is unreachable by
+  // design (see the H2b removal note above).
 
   test("setup — create and launch third season for existing-address capture", async ({ page }) => {
     const app = new MailClubPage(page);
@@ -1177,6 +1146,10 @@ test.describe.serial("Visual Audit", () => {
     // existing-address branch with the info-list and hidden inputs.
     await expect(page.getByTestId("enroll-button")).toBeVisible();
     await captureState(page, "home-enrollment-existing-address", { stateId: "H2a", route: "/" });
+    // ── CO-02/CO-03: primary-button focus ring + hover treatment ──
+    // Relocated from the removed H2b. Safe here: this is the last test in the
+    // block, so nothing afterwards clicks enroll-button and transitions the state.
+    await captureFocusState(page, page.getByTestId("enroll-button"), "home-enrollment-existing-address", "enroll-button", { hover: true });
   });
 
 });

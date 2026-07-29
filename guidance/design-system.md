@@ -207,7 +207,9 @@ States:
 
 Structure: `.field` > `.field-label` + `.field-input` + `.field-error`
 
-`.field-row` — two fields on one row at ≥640px, stacked below it (home's fresh-address enrollment pair). The container is the **single owner of both boundaries**: its `gap` spaces the fields on whichever axis they currently run, and `.field + .field`'s stacking margin is nulled inside it. Members declare `flex: 1 1 0`, not a `w-1/2` call-site utility. Capped to `--size-action-max` so the pair measures with every other control.
+`.field-row` — two fields on one row at ≥640px, stacked below it. The container is the **single owner of both boundaries**: its `gap` spaces the fields on whichever axis they currently run, and `.field + .field`'s stacking margin is nulled inside it. Members declare `flex: 1 1 0`, not a `w-1/2` call-site utility. Capped to `--size-action-max` so the pair measures with every other control.
+
+Its one consumer is home's fresh-address enrollment pair, a **defensive branch that no navigation can reach** (`AuthGuard` gates `/` on `users.onboarded`, and `complete_onboarding` always writes the delivery address before setting that flag). It is therefore absent from the capture suite by design — see the removal note in `visual-audit.spec.ts`. Keep the class correct on inspection; do not expect a screenshot to verify it.
 
 - Label: Mont 600, text-sm, `--color-text`
 - Input: Mont 400, text-base, 1.5px border `--color-brand-gray`, `border-radius: --radius-md` (0.5rem), padding `0.625rem 0.75rem`
@@ -362,7 +364,7 @@ Participant-home boundary → owner → painted gap (measured light-desktop; mob
 | `.info-label` → `.info-value` | `.info-item { gap }` | `spacing*0.5` | 11–12px |
 | `.info-item` → `.info-item` | `.info-list { gap }` | sm | 19px |
 | h3 → address block | `.postcard { gap }` | md | 23px |
-| field → field (stacked) | `.field-row { gap }` | md | 25px — matches the auth card's `field → field` above, which is the point of nulling `.field + .field` there |
+| field → field (stacked) | `.field-row { gap }` | md | 25px — matches the auth card's `field → field` above, which is the point of nulling `.field + .field` there. Measured once on a seeded render; the arm is unreachable so the capture suite does not reproduce it. |
 | postcard → CTA · field-row → CTA | `.page-frame > .prose-page form > .btn:not(:first-child)` | md | 20px |
 | textarea → button pair | `.page-frame > .prose-page form > .btn-group:not(:first-child)` | md | 20px |
 | button ↔ button (in pair) | `.btn-group { gap }` | sm | 12px |
