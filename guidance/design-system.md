@@ -163,11 +163,12 @@ The pill is not deprecated: it is measurably correct where it belongs. Admin scr
 
 ### Buttons
 
-Three variants via `data-variant` attribute. Two sizes via `data-size`. One width via `data-width`.
+Four variants via `data-variant` attribute (the `link` variant already existed in CSS; it is tabulated here for the first time). Two sizes via `data-size`. One width via `data-width`.
 
 | Variant | Background | Text | Border | Use |
 |---------|-----------|------|--------|-----|
 | primary (default) | `--color-accent` | white | none | Main CTA, form submit |
+| link | transparent | `--color-text-muted` | none | Quiet back/resend actions. `padding-inline: 0` — with no fill and no border the inherited inline padding held nothing off an edge and only pushed the ink 21px inside the container's left edge, breaking the auth spine. The 44px touch box comes from `min-height`, so zeroing inline padding costs no touch height and leaves the 15px *vertical* ink inset (which `.btn-group[data-direction="column"]`'s `gap: 0` relies on) intact. |
 | secondary | transparent | `--color-text` | `currentcolor` | Cancel, secondary action |
 | destructive | `--color-badge-error` | white | none | Dangerous, irreversible confirmation (e.g. cancel season). Routine per-row actions (revoke, deactivate) use `secondary`, not this — FU-20. |
 

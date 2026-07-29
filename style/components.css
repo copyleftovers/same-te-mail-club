@@ -1217,6 +1217,16 @@
     --btn-bg: transparent;
     --btn-fg: var(--color-text-muted);
     border-color: transparent;   /* no border — eliminates the black currentcolor outline */
+    /* No fill and no border means the inherited .btn padding-inline (5*spacing)
+       has nothing to hold off an edge — it only pushes the ink 21px inside
+       whatever left edge the container establishes, which broke the auth card's
+       spine for exactly the elements Rule B puts on it (measured: meta-action
+       ink at x37 against a x16 spine). Zeroing the INLINE padding only: the
+       44px touch box comes from .btn's min-height, so the height, the 15px
+       vertical ink inset the column's gap:0 depends on, and the 35px
+       primary→meta gap are all unchanged. Touch width stays the label's own
+       107-158px, far above the 44px minimum. */
+    padding-inline: 0;
   }
   @media (hover: hover) {
     .btn[data-variant="link"]:hover:not(:disabled) {
