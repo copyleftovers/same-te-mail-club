@@ -135,13 +135,6 @@
      card. The former 2rem (32px) was too small to read as anything. */
   --size-stamp: 3.5rem;
   --size-cycle-viz: 480px;
-  /* OTP field width: six digits at --text-otp (1.25rem) + 0.1em tracking +
-     input padding (2x 0.75rem) + 1.5px borders measures ~117px; 9rem leaves
-     comfortable slack without approaching the 28rem card. A token, not a
-     call-site max-w-[12ch] utility, because the field's width and its
-     alignment are separate decisions: the short box signals "six digits
-     expected" while the box still starts at the card's spine. */
-  --size-otp-field: 9rem;
   /* Admin content-column cap. Lives on root, not inside the admin density
      block below, despite reading like a density override: unlike the density
      and text-size tokens (which hold genuinely different values per

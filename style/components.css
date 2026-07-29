@@ -412,12 +412,12 @@
   }
 
   .field-input[data-otp] {
-    /* Width and alignment are independent decisions. The short box signals "six
-       digits expected"; where the box STARTS is the spine's business, so the
-       width lives here as a token instead of a call-site mx-auto + max-w-[12ch]
-       that also centred it off the spine. text-align:center positions the DIGITS
-       inside the box — that was never the defect. */
-    width: var(--size-otp-field);
+    /* No width of its own: it spans the surface's measure like every other input.
+       The former short box (144px in a 416px card) signalled "six digits
+       expected" but left 272px of blank field beside it, and the signal was never
+       worth that -- the input's own centred digits, tracking and tabular figures
+       already say "short numeric code". text-align:center positions the DIGITS
+       inside the box, which was never the defect. */
     text-align: center;
     font-size: var(--text-otp);
   }
