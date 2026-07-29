@@ -657,11 +657,27 @@
      the card starts ON the reading rhythm. The shipped boundary was the
      paragraph's 12px margin alone, well inside a single pitch, which is why the
      card read as interrupting the text rather than following it. */
-  .prose-page > p:has(+ .postcard) {
+     TWO owners, because the three consumers sit at two different depths and one
+     selector would silently no-op on the odd one out (the failure mode this repo
+     has recorded twice). The card treatment is ONE thing, so its boundary must be
+     one number at both depths: owning the rhythm on the delivery cards alone
+     would leave two boundaries for a single relationship. Where the card is
+     wrapped in the enrollment form, the FORM carries the margin rather than the
+     card -- that form has no border or padding, so a margin-top on the card would
+     collapse through its top edge, and owning the boundary on the element that
+     actually sits in the flex flow is deterministic instead of collapse-dependent.
+
+     NOTE for future editors: keep ASCII apostrophes out of comments in this file.
+     Tailwind v4.1.10 treats one as an opening string delimiter even inside a
+     block comment and fails the build ("Unterminated string"). Verified by
+     bisection: a single "form" + apostrophe + "s" here broke the CSS build. */
+  .prose-page > p:has(+ .postcard),
+  .prose-page > p:has(+ form > .postcard:first-child) {
     margin-bottom: 0;
   }
 
-  .prose-page > p + .postcard {
+  .prose-page > p + .postcard,
+  .prose-page > p + form:has(> .postcard:first-child) {
     margin-top: var(--density-space-lg);
   }
 
