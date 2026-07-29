@@ -497,7 +497,7 @@ fn render_create_form(
                         type="submit"
                         data-testid="create-season-button"
                         disabled=move || pending.get() || !hydrated.get()
-                        attr:aria-busy=move || pending.get().then_some("true")
+                        aria-busy=move || pending.get().then_some("true")
                     >
                         {move || if pending.get() {
                             td!(Locale::uk, admin_season_creating_loading).into_any()
@@ -700,7 +700,7 @@ fn render_active_season(
                                 type="submit"
                                 data-testid="launch-button"
                                 disabled=move || launch_pending.get() || !hydrated.get()
-                                attr:aria-busy=move || launch_pending.get().then_some("true")
+                                aria-busy=move || launch_pending.get().then_some("true")
                             >
                                 {move || if launch_pending.get() {
                                     td!(Locale::uk, admin_season_launching_loading).into_any()
@@ -730,7 +730,7 @@ fn render_active_season(
                                     disabled=move || {
                                         advance_pending.get() || !hydrated.get() || advance_blocked
                                     }
-                                    attr:aria-busy=move || advance_pending.get().then_some("true")
+                                    aria-busy=move || advance_pending.get().then_some("true")
                                 >
                                     {move || if advance_pending.get() {
                                         td!(Locale::uk, admin_season_advancing_loading).into_any()
@@ -778,7 +778,7 @@ fn render_active_season(
                                                     type="submit"
                                                     data-testid="cancel-confirm-button"
                                                     disabled=move || cancel_pending.get() || !hydrated.get()
-                                                    attr:aria-busy=move || cancel_pending.get().then_some("true")
+                                                    aria-busy=move || cancel_pending.get().then_some("true")
                                                 >
                                                     {move || if cancel_pending.get() {
                                                         td!(Locale::uk, admin_season_cancelling_loading).into_any()
@@ -888,7 +888,7 @@ fn render_phase_sms(
                                 type="submit"
                                 data-testid="send-season-open-button"
                                 disabled=move || season_open_pending.get() || !hydrated.get()
-                                attr:aria-busy=move || season_open_pending.get().then_some("true")
+                                aria-busy=move || season_open_pending.get().then_some("true")
                             >
                                 {move || if season_open_pending.get() {
                                     td!(Locale::uk, admin_sms_sending_loading).into_any()
@@ -929,7 +929,7 @@ fn render_phase_sms(
                                 type="submit"
                                 data-testid="send-confirm-nudge-button"
                                 disabled=move || confirm_nudge_pending.get() || !hydrated.get()
-                                attr:aria-busy=move || confirm_nudge_pending.get().then_some("true")
+                                aria-busy=move || confirm_nudge_pending.get().then_some("true")
                             >
                                 {move || if confirm_nudge_pending.get() {
                                     td!(Locale::uk, admin_sms_sending_loading).into_any()
@@ -977,7 +977,7 @@ fn render_phase_sms(
                                 type="submit"
                                 data-testid="send-assignment-button"
                                 disabled=move || assignment_pending.get() || !hydrated.get()
-                                attr:aria-busy=move || assignment_pending.get().then_some("true")
+                                aria-busy=move || assignment_pending.get().then_some("true")
                             >
                                 {move || if assignment_pending.get() {
                                     td!(Locale::uk, admin_sms_sending_loading).into_any()
@@ -1013,7 +1013,7 @@ fn render_phase_sms(
                                 type="submit"
                                 data-testid="send-receipt-nudge-button"
                                 disabled=move || receipt_nudge_pending.get() || !hydrated.get()
-                                attr:aria-busy=move || receipt_nudge_pending.get().then_some("true")
+                                aria-busy=move || receipt_nudge_pending.get().then_some("true")
                             >
                                 {move || if receipt_nudge_pending.get() {
                                     td!(Locale::uk, admin_sms_sending_loading).into_any()
@@ -1121,7 +1121,7 @@ fn render_assignment_section(
                             type="submit"
                             data-testid="generate-button"
                             disabled=move || generate_pending.get() || !hydrated.get()
-                            attr:aria-busy=move || generate_pending.get().then_some("true")
+                            aria-busy=move || generate_pending.get().then_some("true")
                         >
                             {move || if generate_pending.get() {
                                 td!(Locale::uk, admin_assignments_generating_loading).into_any()
@@ -1740,7 +1740,7 @@ fn SwapFormSection(
                     type="submit"
                     data-testid="swap-button"
                     disabled=move || swap_pending.get() || !hydrated.get()
-                    attr:aria-busy=move || swap_pending.get().then_some("true")
+                    aria-busy=move || swap_pending.get().then_some("true")
                 >
                     {td!(Locale::uk, assignments_apply_button)}
                 </button>
@@ -1840,7 +1840,7 @@ fn InviteCodesSection(
                                             type="submit"
                                             data-testid="generate-code-button"
                                             disabled=move || generate_pending.get() || !hydrated.get()
-                                            attr:aria-busy=move || generate_pending.get().then_some("true")
+                                            aria-busy=move || generate_pending.get().then_some("true")
                                         >
                                             {td!(Locale::uk, admin_invite_codes_generate_button)}
                                         </button>
@@ -2103,7 +2103,7 @@ fn InviteCodesSection(
                                                                         type="submit"
                                                                         data-testid="invite-code-revoke-button"
                                                                         disabled=move || revoke_pending.get() || !hydrated.get()
-                                                                        attr:aria-busy=move || revoke_pending.get().then_some("true")
+                                                                        aria-busy=move || revoke_pending.get().then_some("true")
                                                                     >
                                                                         {td!(Locale::uk,
                                                                             admin_invite_codes_revoke_button
@@ -2271,7 +2271,7 @@ fn ParticipantListSection(
                                                                                                                 disabled=move || {
                                                                                                                     deactivate_pending.get() || !hydrated.get()
                                                                                                                 }
-                                                                                                                attr:aria-busy=move || deactivate_pending.get().then_some("true")
+                                                                                                                aria-busy=move || deactivate_pending.get().then_some("true")
                                                                                                             >
                                                                                                                 {move || if deactivate_pending.get() {
                                                                                                                     td!(Locale::uk, admin_participant_deactivating_loading).into_any()
