@@ -213,7 +213,7 @@
   }
 
   /* Radius follows layout ROLE, not component identity. A block button spans its
-     container, so it stacks directly against .field-input / .card (both
+     container, so it stacks directly against .field-input / .postcard (both
      --radius-md) at identical width. A pill cap there costs r(1-pi/4) = 4.72px
      of mean optical left inset versus 0.60px for --radius-md — a 4.12px
      perceived margin error against a 16px spine — while at r/w <= 0.064 the cap
@@ -225,6 +225,12 @@
      token and became a block. */
   .btn[data-width="block"] {
     width: 100%;
+    /* A block button spans its container up to the action envelope. Home's
+       content column is a 65ch READING measure, so an uncapped block button
+       painted 646px there (and 460px on a one-sentence state) -- the reading
+       measure wearing a button's clothes. The auth card's buttons are unchanged:
+       26rem IS that card's inner width. */
+    max-width: var(--size-action-max);
     border-radius: var(--radius-md);
   }
 
@@ -270,6 +276,19 @@
     flex-direction: column;
     align-items: start;
     gap: 0;
+  }
+
+  /* Fit axis — a second, orthogonal axis on the same primitive: it composes with
+     data-direction and leaves the three admin groups (which set neither)
+     untouched. An action row that answers ONE question is one control: the home
+     receipt pair painted 165px + 156px with its right edge 199px short of the
+     textarea above it, so a binary question was answered by two differently-sized
+     controls landing nowhere. Equal halves inside the same envelope every other
+     CTA uses. flex-basis 0 with the inherited flex-wrap: at 375px both labels
+     still fit; if a locale ever overflows, min-content forces a wrap and each
+     member then takes the full row. */
+  .btn-group[data-fit="equal"] > .btn {
+    flex: 1 1 0;
   }
 
   .field {
@@ -511,6 +530,14 @@
   }
 
   .prose-page {
+    /* FU-01's mechanism, second consumer: as a flex item of .page-frame
+       (flex-direction:column) this element's cross-axis `margin-inline: auto`
+       disables cross-axis stretch (Flexbox 9.6), so without a definite width the
+       column resolves to fit-content and `max-width: 65ch` never binds. The
+       rendered column measured 646 / 532 / 460px across three home states on one
+       class. width:100% makes the cap the width. No-op outside .page-frame
+       (admin), where the element is already a normal block. */
+    width: 100%;
     max-width: 65ch;
     margin-inline: auto;
     padding-inline: calc(var(--spacing) * 4);
@@ -563,17 +590,17 @@
   }
 
   /* Vertical rhythm between adjacent logical sections. The element/class list is
-     widened beyond `section` (to article / .card / cycle-viz block) because markup
-     uses a mix of these for logical sections — the old `> section + section`
-     silently no-op'd between an <article class="card"> and a following <section>
+     widened beyond `section` (to article / .postcard / cycle-viz block) because
+     markup uses a mix of these for logical sections — the old `> section + section`
+     silently no-op'd between an <article class="postcard"> and a following <section>
      (e.g. the home receipt block) and between admin <div>/<article> blocks.
      The `>` direct-child combinator is retained so the rule is depth-bounded: it
      fires only between direct children of `.prose-page`, never between a nested
      <section> inside <section> and a later sibling (which an unbounded descendant
      selector would wrongly match). */
   .prose-page
-    > :where(section, article, .card, .cycle-viz-container)
-    + :where(section, article, .card, .cycle-viz-container) {
+    > :where(section, article, .postcard, .cycle-viz-container)
+    + :where(section, article, .postcard, .cycle-viz-container) {
     margin-top: var(--density-space-lg);
   }
 
@@ -956,20 +983,87 @@
     margin: 0 0 calc(var(--spacing) * 1) 0;
   }
 
-  /* ── Card ─────────────────────────────────────────────────────── */
-  .card {
+  /* ── Postcard ─────────────────────────────────────────────────────
+     The ONE address-card treatment: the enrollment saved-address card and the
+     delivery recipient card. Reads as a postcard back -- stamp box top-right over
+     a stacked address block on a raised surface. Spans its container: the former
+     .card cap of --size-content-max (448px) left the card 198px narrower than the
+     646px column and the 646px button beneath it, so the least informative block
+     on the page was the widest, which reads as a layout error rather than a
+     choice. Proportion is deliberately NOT constrained to a real postcard's
+     1.41:1 -- at this width that would add ~230px of dead space, the exact defect
+     being removed. Recognition comes from the stamp plus the address block.
+     The flex `gap` is the SINGLE owner of every internal boundary. */
+  .postcard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--density-space-md);
     background: var(--color-surface-raised);
     border: 1px solid oklch(from var(--color-border) l c h / 0.15); /* structural: 1px card border */
     border-radius: var(--radius-md);
     padding: var(--density-space-md);
-    max-width: var(--size-content-max); /* prevents sparse 4-column spread on wide desktop prose column */
+  }
+
+  /* Stamp box. A normal-flow block first child pushed to the right edge by a
+     cross-axis auto margin -- deliberately NOT absolutely positioned (which can
+     be overprinted by a long recipient name unless a ~48px dead band is
+     reserved) and NOT a float (floats do not apply to flex items, which would
+     forbid any flex layout inside the card). As a flow block it cannot overlap
+     text at any width or content length, in either layout, with no reserved
+     space and no viewport conditional. content:'' -- purely decorative, so WCAG
+     2.1 1.4.11's 3:1 non-text minimum does not apply; the dashed edge reads as
+     perforation. */
+  .postcard::before {
+    content: '';
+    display: block;
+    width: var(--size-stamp);
+    aspect-ratio: 4 / 5;
+    margin-left: auto;
+    border: 1px dashed oklch(from var(--color-border) l c h / 0.5); /* structural: 1px perforation edge */
+    border-radius: var(--radius-sm);
+  }
+
+  /* A postcard address is a block, not a two-column table. The >=640px
+     .info-list grid exists to share ONE label column across MULTIPLE rows; at
+     the enrollment card's single item it delivered no alignment and charged
+     190px of a 407px interior for an uppercase label, wrapping a 40-character
+     address into a 217px column with ~56px of dead space beside the label.
+     Restores the base (mobile) form at every width -- values duplicated from
+     .info-list/.info-item deliberately, in preference to a :not() with a
+     descendant argument in the media query. Typography is untouched:
+     .info-label / .info-value stay canonical, only layout is scoped. */
+  .postcard .info-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--density-space-sm);
+  }
+
+  .postcard .info-item {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 0.5);
+  }
+
+  /* .prose-page h3 / .prose-page p carry a margin-bottom that would be a second
+     owner of a boundary the postcard's flex `gap` already owns. (0,2,0) beats
+     (0,1,1); :where() would contribute zero specificity and lose. */
+  .postcard h3,
+  .postcard p {
+    margin-bottom: 0;
+  }
+
+  /* The enrollment postcard's explanatory line. Replaces three inline utilities,
+     one of which (mt-(--density-space-sm)) was a second owner of the gap above. */
+  .postcard-note {
+    font-size: var(--text-secondary);
+    color: var(--color-text-muted);
   }
 
   /* ── Admin section card (S11) ─────────────────────────────────────
      Raised-surface card that gives each admin block (season / assignments /
      participants / invite-codes) a distinct container instead of one flat cream
      dump. The admin-markup wave wraps each section in <section class="admin-section">.
-     Full-width (no .card max-width cap); --radius-lg reads as a panel, not a chip.
+     Full-width; --radius-lg reads as a panel, not a chip.
      Works light (white on cream) and dark (oklch 0.22 raised on black, +0.07 L —
      the border carries the edge where the fill delta is subtle). Padding + the
      sibling margin use the density tokens, so it compacts under [data-layout="admin"]. */
@@ -1043,14 +1137,17 @@
   }
 
   /* ── Deadline ─────────────────────────────────────────────────── */
-  /* Styles the flat `<p class="deadline">{label} {date}</p>` used at all sites.
-     The former flex label/value structure and the data-urgency variant hook were
-     dead (no source ever rendered .deadline-label/.deadline-value children or set
-     data-urgency) — removed per YAGNI. A left accent stripe + tabular-nums keeps
-     the deadline visually distinct from surrounding prose. */
+  /* Flat `<p class="deadline">{label} {date}</p>` at all sites.
+     The former 3px left rule + 12px indent pushed this text 15px off the content
+     spine while every neighbouring paragraph sat on it, and put the column's only
+     vertical rule inside a run of prose -- a blockquote/aside idiom applied to a
+     sentence the reader reads IN sequence, immediately before the CTA it
+     constrains. On the centered .empty-state states it was strictly incoherent:
+     an asymmetric left mark on centered text. design-system.md already defines
+     the right level for this content ("Body emphasis", Mont 600), so the callout
+     needs no container -- weight plus tabular digits carry it at the spine.
+     tabular-nums is function, not decoration: it aligns the date's digits. */
   .deadline {
-    padding-left: var(--density-space-sm);
-    border-left: 3px solid var(--color-border); /* structural: 3px accent stripe (lifts in dark via --color-border) */
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -1100,6 +1197,35 @@
   }
   .page-frame > .prose-page > .empty-state {
     margin: auto;
+  }
+
+  /* Control envelope for participant home. Home mixes a 65ch reading measure with
+     form controls, so controls inherited it: the receipt textarea painted 532px
+     against a 706px button pair. Scoped to `.page-frame > .prose-page`, which
+     matches home and the 404 ONLY -- admin's .prose-page is not a .page-frame
+     child, and .auth-card has no .prose-page -- so neither the 966px admin inputs
+     nor the auth card's own boundary rules can be reached from here. Content
+     blocks (the postcard) span the reading column; controls do not. */
+  .page-frame > .prose-page .field-input,
+  .page-frame > .prose-page .btn-group[data-fit="equal"] {
+    max-width: var(--size-action-max);
+  }
+
+  /* The form's content -> action boundary for participant home. The global
+     `.field + .btn` / `.field + button` rules cannot reach these three sites: the
+     action's previous sibling is an <article>, a field-row <div>, or a hidden
+     <input>, never a .field. Keyed to the action's POSITION IN ITS FORM instead,
+     so it holds whatever wraps the content. Same scope note as above: admin and
+     .auth-card are structurally unreachable, so the auth card's own
+     `.field + button` (--density-space-lg) is not overridden here -- home's
+     content-to-action boundary is `md` and auth's is `lg`, on purpose. Safe as a
+     sole owner because <form> is a normal block container (margins collapse
+     there) and no child of these three forms carries a margin-bottom -- unlike
+     .prose-page itself, which is a flex container where a second owner would SUM
+     rather than resolve. */
+  .page-frame > .prose-page form > .btn:not(:first-child),
+  .page-frame > .prose-page form > .btn-group:not(:first-child) {
+    margin-top: var(--density-space-md);
   }
 
   /* ── Auth card ────────────────────────────────────────────────── */
@@ -1580,7 +1706,7 @@
     .invite-code-card,
     .data-table-wrapper,
     .admin-section,
-    .card {
+    .postcard {
       border-color: oklch(from var(--color-border) l c h / 0.4);
     }
 
