@@ -1027,13 +1027,30 @@
      The ONE address-card treatment: the enrollment saved-address card, the
      delivery recipient card, and the receipt-confirmed recipient card. Reads as
      a postcard back -- a perforated stamp affixed in the top-right corner with
-     the address block flowing around it. Spans its container: the former
-     max-width cap of --size-content-max (448px) left the card 198px narrower
-     than the 646px column and the 646px button beneath it, so the least
-     informative block on the page was the widest, which reads as a layout error
-     rather than a choice. Proportion is deliberately NOT constrained to a real
-     postcard's 1.41:1 -- at this width that would add ~230px of dead space, the
-     exact defect being removed.
+     the address block flowing around it. Spans its container, like every other
+     block in the column: no cap of its own.
+
+     3/2 = 1.5:1 is a US 6x4in postcard exactly (A6 is 1.41:1). Uncapped, the box
+     took its height from its content and painted 4.06:1 and 3.38:1 -- 2.3-2.9x
+     too wide for its height, "unnaturally stretched out and unrecognizable". The
+     ratio is DECLARED rather than inherited, and aspect-ratio is width-relative,
+     so ONE declaration holds it at both viewports: 480x320 desktop, 343x229
+     mobile.
+
+     The space this opens up is the POINT, not a cost. Measured content height is
+     149px, so a 320px card carries ~171px below the address block -- and a real
+     postcard's back is mostly empty, because that space is the message area. An
+     earlier round rejected this ratio as "~230px of dead space"; that reasoning
+     was wrong twice over: it was computed against the 646px width that has since
+     been retired, and it assumed the space belonged to a decoration rather than
+     to the form itself. Enforcing the ratio makes the card MORE recognisable.
+     It also fixes the reading rhythm: at 4.06:1 the card is proportioned like a
+     text block, so the eye tries to read through it; at 3/2 it is unmistakably an
+     object and stops expecting line continuity.
+
+     min-height: fit-content makes the ratio a FLOOR, never a clip -- a longer
+     address that wraps past the ratio height grows the box instead of
+     overflowing it. Content can always win.
 
      display:flow-root, NOT flex: the stamp is a float (the only primitive that
      corners a box AND flows text beside it), and floats do not apply to flex
@@ -1043,6 +1060,8 @@
      The former flex `gap` existed only to own internal boundaries; `> * + *`
      owns them identically without dictating the layout. */
   .postcard {
+    aspect-ratio: 3 / 2;
+    min-height: fit-content;
     display: flow-root;
     background: var(--color-surface-raised);
     border: 1px solid oklch(from var(--color-border) l c h / 0.15); /* structural: 1px card border */
