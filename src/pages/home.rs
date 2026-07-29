@@ -864,8 +864,8 @@ fn render_enrollment_open(
                 },
                 None => view! {
                     <input type="hidden" name="use_existing_address" value="false" />
-                    <div class="flex flex-col gap-(--density-space-md) sm:flex-row sm:gap-(--density-space-sm) max-w-(--size-action-max)">
-                        <div class="field sm:w-1/2">
+                    <div class="field-row">
+                        <div class="field">
                             <label class="field-label" for="enroll-city">
                                 {td!(Locale::uk, home_city_label)}
                             </label>
@@ -888,7 +888,7 @@ fn render_enrollment_open(
                                 {move || city_error()}
                             </p>
                         </div>
-                        <div class="field sm:w-1/2">
+                        <div class="field">
                             <label class="field-label" for="enroll-number">
                                 {td!(Locale::uk, home_np_number_label)}
                             </label>

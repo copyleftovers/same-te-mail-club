@@ -301,6 +301,41 @@
     margin-top: var(--density-space-md);
   }
 
+  /* Two fields on one row at >=640px, stacked below it (home's fresh-address
+     enrollment pair). The container is the SINGLE owner of both boundaries: its
+     `gap` spaces the fields on whichever axis they currently run.
+     `.field + .field` is nulled here because sibling adjacency is the wrong shape
+     for this question — "the field before me" is BESIDE me in a row, not above
+     me. Left in place it did both wrong things at once: side by side it shifted
+     the second field 20px DOWN (measured labels at y542 vs y562), and stacked it
+     SUMMED with this container's gap (measured 45px painted where the canonical
+     field->field boundary paints 24px). Both were invisible until this arm got
+     its first capture.
+     Members declare `flex: 1 1 0` rather than a `w-1/2` call-site utility: at
+     50% + gap they overflowed and were only equal because flex shrank them.
+     Capped to the action envelope so the pair measures with every other control. */
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--density-space-md);
+    max-width: var(--size-action-max);
+  }
+
+  .field-row > .field + .field {
+    margin-top: 0;
+  }
+
+  @media (min-width: 640px) {
+    .field-row {
+      flex-direction: row;
+      gap: var(--density-space-sm);
+    }
+
+    .field-row > .field {
+      flex: 1 1 0;
+    }
+  }
+
   .field + .btn,
   .field + button {
     margin-top: var(--density-space-md);
