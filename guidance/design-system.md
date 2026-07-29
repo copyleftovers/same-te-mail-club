@@ -147,11 +147,23 @@ Copy from `same-te-landing/Logo/SVG/` and root:
 
 ---
 
+## Shape Language
+
+Three principles govern every radius decision. They exist because radius was previously attached to component identity (`.btn` ⇒ pill, always), which made the shape blind to what the element had become at a given call site.
+
+1. **Radius follows layout role, not component identity.** Pill radius is reserved for auto-width tokens — compact buttons and badges — where the cap is a meaningful share of the silhouette. Any element that spans its container joins the block family at `--radius-md`, matching the inputs and cards it stacks with.
+2. **Affordance is carried by fill; radius is carried by layout role.** "This is the action" is already said by a solid `--color-accent` fill against a bordered white field. Fill has no geometric cost. Radius does — a rounded left edge withdraws from the alignment spine by `r(1−π/4)` on average, so a pill spends optical margin to repeat information the fill already carries.
+3. **Width and shape are one decision, declared in one place.** They were previously split across two mechanisms in two files — `border-radius` in CSS, `w-full` as a call-site utility — so the shape never learned the element had stopped being a token. Both now live in `.btn[data-width="block"]`.
+
+The pill is not deprecated: it is measurably correct where it belongs. Admin screens carry ten compact pills beside 966px rect inputs and read as intentional, because no pill there shares a width with a rect it stacks against.
+
+---
+
 ## Components
 
 ### Buttons
 
-Three variants via `data-variant` attribute. Two sizes via `data-size`.
+Three variants via `data-variant` attribute. Two sizes via `data-size`. One width via `data-width`.
 
 | Variant | Background | Text | Border | Use |
 |---------|-----------|------|--------|-----|
@@ -165,7 +177,12 @@ Three variants via `data-variant` attribute. Two sizes via `data-size`.
 | sm | `0.375rem 0.75rem` | text-xs |
 | lg | `0.75rem 1.75rem` | text-base |
 
-Shape: `border-radius: 100px` (pill). All buttons.
+| Width | Effect | Use |
+|-------|--------|-----|
+| auto (default) | intrinsic width, `--radius-pill` | Every compact button — all admin actions, SMS triggers, per-row actions, back-links |
+| `data-width="block"` | `width: 100%` + `--radius-md` | The 7 full-width primary CTAs: `login.rs` send-otp / verify-otp / submit-invite-code / create-account, `onboarding.rs` save-onboarding, `home.rs` enroll / confirm-ready |
+
+Shape follows **layout role**, not component identity (see §Shape Language). Auto-width buttons keep the pill; a button that spans its container joins the block family at `--radius-md`, matching the `.field-input` and `.card` it stacks against. Rationale in one line: a pill's meaning lives in the cap's share of the silhouette (`r/w`), which survives at the `r/w ≈ 0.13–0.15` of a compact button but is dead at the `≤ 0.064` of a full-width one — while the alignment cost `r(1−π/4)` is width-independent, so a full-width pill pays the maximum optical inset (4.72px vs 0.60px for `--radius-md`, a 4.12px perceived-margin error against a 16px spine) for a distinction that is no longer legible. Width and radius are therefore one declaration, in CSS; never a call-site `w-full` utility, which leaves the shape unaware the element stopped being a token.
 
 States:
 - **Disabled / hydration gate**: `opacity: 0.45; cursor: not-allowed; pointer-events: none`
@@ -183,6 +200,10 @@ Structure: `.field` > `.field-label` + `.field-input` + `.field-error`
 - Focus: border shifts to `--color-focus`, 3px glow ring at 15% opacity
 - Error state: border shifts to `--color-error`, glow ring matches
 - Disabled: `opacity: 0.5; cursor: not-allowed`
+
+**An empty `.field-error` contributes no vertical gap.** The `<p class="field-error">` renders unconditionally at all 13 call sites — it must exist *before* content arrives so `aria-live` has a region to announce into, and so it can be the stable `aria-describedby` target. But `.field` is a flex column with a `spacing*1.5` gap, and an empty flex item still consumes its gap slot, so every field in the app was 6px taller than its content and the field→primary gap painted 38px — off the 12/20/32 scale by construction. `.field-error:empty { display: none }` removes the phantom slot without touching the element: `id`, `aria-live`, `aria-describedby` target and test id all still render, and the rule stops matching the instant content arrives, so it cannot suppress an announcement.
+
+Consequence, deliberately left alone: after this fix the no-error `input → primary` gap is 32px while the *error-state* `error ink → primary` gap correctly stays ~37px (32px of margin plus the error paragraph's real descender box). Those two boundaries legitimately differ by ~5px. Do not chase them into equality — the previous numeric coincidence was the bug, not the alignment.
 
 ### Badges
 
@@ -238,6 +259,25 @@ Participant-facing pages: spacious (65ch). Admin pages widen the container to `-
 
 `.auth-card` — centered card container for all login/onboarding steps. Consumes `.page-frame` for viewport centering. Holds the logo mark, `<h1>`, form, and back-button. `max-width: 28rem`.
 
+**One spine, two zones.** The card is left-aligned by default (`align-items: stretch; text-align: start`), and the 16px spine is its `padding-inline`. Centering is granted to exactly two elements — the hero `<img>` and the `<h1>` — which together form the *identity zone*. That grant is earned, not decorative: the header carries its own left-aligned mark ~200px above, so centering is what differentiates hero from chrome. Everything else (description, label, input, error, primary action, meta actions) is task machinery, and task machinery is scanned down a single edge.
+
+The card previously defaulted to `center` with per-element `text-align: start` claw-backs, which meant anything added without its own claw-back silently inherited centering — that is how one card came to carry three simultaneous justifications. Defaulting to `start` removes the whole class of defect.
+
+Two corollaries:
+
+- **A control's width and its alignment are independent.** A control may be narrower than the card and still start at the spine. The OTP input is the case in point: `--size-otp-field` (9rem) keeps the box visibly short so it signals "six digits expected", while its left edge sits on the spine so its label sits directly above its own left edge. Its `text-align: center` positions the *digits inside the box* — a separate, correct decision.
+- **The hero `<img>` needs `align-self: center`, not inherited centering.** It is a replaced element with `width: auto` and a definite height, so under `align-items: stretch` its aspect ratio would be at the mercy of cross-axis stretch behaviour. `align-self: center` both centres it and removes that risk.
+
+**Meta actions are a declared column** (Rule D). The back-link and OTP-resend live in `<div class="btn-group" data-direction="column">`. Left to inline flow they were bare `inline-flex` siblings that line-broke on text width, so a 3px label-length difference between the cooldown label and the resend label decided whether they composed as one row or two — a layout that was a function of copy length, locale and viewport. Content that changes with state is legitimate; layout that changes with content length is not. The countdown stays *text inside the resend button* so nothing mounts or unmounts.
+
+### Admin Section
+
+### Button Group
+
+`.btn-group` — flex container for adjacent buttons; default is a wrapping row with a `--density-space-sm` gap. `.btn-group .btn + .btn` nulls the flow-fallback `margin-top` so the flex `gap` is the sole spacing.
+
+`.btn-group[data-direction="column"]` — one action per line, `align-items: start`, and **`gap: 0`**. The zero gap is deliberate, not an omission: each `.btn[data-variant="link"]` pads 14px of ink out to a 44px touch box, so stacked members already separate their ink by 15 + 15 = 30px, landing on the 32px zone step for free. A declared gap would double-count padding that is already visible. This is the general rule from §Density: a group whose members already pad their ink by ≥ the intended gap declares `gap: 0`.
+
 ### Admin Section
 
 `.admin-section` — raised-surface card class for admin `<section>` wrappers. Applies `--color-surface-raised` background, `--radius-lg` border-radius, padding via `--density-space-md`. Four peer `.admin-section` cards sit side by side inside the admin layout; no nesting. References `--density-space-*` tokens which compact automatically under `[data-layout="admin"]`.
@@ -255,6 +295,30 @@ Participant and admin screens share the same tokens. Density differs via `[data-
 | `--density-space-lg` | spacing-8 (2rem) | spacing-5 (1.25rem) |
 
 Admin typography: text-xs and text-sm are primary. Participant typography: text-base and text-lg are primary.
+
+### One owner per boundary
+
+Spacing bugs in this codebase have not been wrong *values* — the tokens were correct and consistently applied to **box** edges. Two things broke the rhythm anyway:
+
+- **Multiple owners.** The same boundary was written by up to three mechanisms at once: a parent `gap`, an adjacent-sibling `margin-top` in CSS, and an inline `mt-(--density-space-*)` utility at the call site. Flexbox adds `gap` *between margin boxes*, so they sum. Onboarding's inter-field boundary had two owners and painted 51px where every comparable boundary on the same card painted 24px.
+- **Ink-inset blindness.** Perceived rhythm runs between **ink**, and every element type pads its ink differently inside its box: a filled `.btn` has zero inset, a `.btn[data-variant="link"]` wraps 14px of ink in a 44px touch box (15px per side), a `.field-label` ~3–4px. Identical tokens therefore painted gaps from 12px to 42px.
+
+Rules: every vertical boundary has exactly **one** owner; no auth element carries an inline vertical-margin utility; and a group whose members already pad their ink by ≥ the intended gap declares `gap: 0` rather than double-counting visible padding.
+
+Auth-card boundary → owner → painted gap (light-mobile; desktop within 1px). Only `--density-space-sm/md/lg` = 12/20/32px are used — no parallel `--auth-gap-*` family:
+
+| Boundary | Owner | Token | Painted |
+|---|---|---|---|
+| hero → h1 | `.auth-card img { margin-bottom }` | lg | **49px** — documented exception: 32px token + 15px of the mark's own mandated clear space (§Logo) + ~2px leading. Trimming to 32px would need an off-scale margin and would eat the logo's clear space. |
+| h1 → label | `.auth-card h1 { margin-bottom }` | md | 24px |
+| h1 → p → label | `.auth-card h1 + p { margin-bottom }` | md | 31–33px |
+| label → input | `.field { gap }` | `spacing*1.5` | 12px |
+| input → error | `.field { gap }` | `spacing*1.5` | 7–9px |
+| input → primary (no error) | `.auth-card .field + button` | lg | 32px |
+| error ink → primary | `.auth-card .field + button` | lg | ~37px — 32px + the error paragraph's real descender box. Correctly ≠ the 32px above. |
+| field → field | `.field + .field` | md | 24px |
+| primary → first meta action | `.auth-card .btn-group { margin-top }` | md | 35px — 20px + the link button's 15px ink inset |
+| meta → meta | `.btn-group[data-direction="column"]` | `gap: 0` | 30px — entirely the two 15px ink insets |
 
 ---
 
@@ -298,9 +362,9 @@ Named semantic spacing tokens (`--density-space-*`) use points on the Tailwind s
 | Token | Value | Use |
 |-------|-------|-----|
 | `--radius-sm` | 0.25rem | Small elements, tags |
-| `--radius-md` | 0.5rem | Form inputs, cards |
+| `--radius-md` | 0.5rem | Form inputs, cards, block buttons (`data-width="block"`) |
 | `--radius-lg` | 0.75rem | Larger cards, panels |
-| `--radius-pill` | `calc(infinity * 1px)` | Buttons, badges |
+| `--radius-pill` | `calc(infinity * 1px)` | Auto-width buttons, badges — compact tokens only. Block buttons use `--radius-md`; see §Buttons and §Shape Language. |
 
 ---
 
