@@ -39,6 +39,11 @@ import * as path from "path";
  * Env (same as main suite):
  *   SAMETE_TEST_MODE=true   — fixed OTP "000000", deadline gates bypassed
  *   SAMETE_SMS_DRY_RUN=true — SMS logged, not sent
+ *
+ * Geometric layout gate: every capture (recordScreenshot, the sole
+ * page.screenshot site) is checked for page-level horizontal overflow and
+ * elements exceeding the viewport before the shot is taken — see
+ * assertNoGeometricDefects below for exactly what is and isn't checked.
  */
 
 // ── Phone constants ────────────────────────────────────────────────────────────
@@ -109,6 +114,84 @@ const SCREENSHOT_DIRS = [
 // MOBILE_VIEWPORT, DESKTOP_VIEWPORT, and paintSettle are
 // imported from capture-constants (shared with visual-audit-cohort.spec.ts).
 
+// ── Geometric layout gate (deferred since 2026-06-25) ──────────────────────────
+//
+// Deterministic, no-heuristic checks only. Both are pure geometry / computed-
+// style reads at the instant of capture — no timing window, no visual
+// judgment, so neither can be flaky the way a pixel-diff or animation-timing
+// check would be:
+//
+//   1. Page-level horizontal overflow — document.documentElement.scrollWidth
+//      must not exceed clientWidth. This is exactly
+//      component-evaluation-framework.md's E1 criterion, made mechanical.
+//   2. Element-past-viewport — no visible element's right edge may exceed the
+//      viewport's right edge, UNLESS an ancestor (or itself) has computed
+//      overflow-x: auto|scroll — that marks an intentional scroll region
+//      (e.g. the .data-table mobile wrapper), where content extending past
+//      the container's edge is the designed behavior, not a defect.
+//
+// Excluded — NOT implemented, and not a gap so much as a non-fit: pairwise
+// overlap/overprint between arbitrary elements. There is no current list of
+// "known-risk" element pairs to check (the historical invite-table overprint
+// was fixed structurally, by switching to cards, not by adding a check for
+// it). A generic "do any two text-bearing elements' boxes intersect" scan is
+// NOT a physical-measurement check the way (1) and (2) are — legitimate
+// intersections are routine (focus rings, box-shadows, badge-on-button
+// compositing, the grain overlay's own stacking) — so it would need a
+// judgment call per pair, which is a heuristic, which the brief explicitly
+// excludes. Left to REVIEW-CONTRACT.md's human/agent eye until a concrete
+// pair list exists to check deterministically.
+async function assertNoGeometricDefects(page: Page, relPath: string): Promise<void> {
+  const violations = await page.evaluate(() => {
+    const TOLERANCE = 1; // subpixel rounding
+    const doc = document.documentElement;
+    const found: string[] = [];
+
+    const overflowX = doc.scrollWidth - doc.clientWidth;
+    if (overflowX > TOLERANCE) {
+      found.push(
+        `page horizontal overflow: scrollWidth=${doc.scrollWidth} > ` +
+          `clientWidth=${doc.clientWidth} (+${overflowX}px)`,
+      );
+    }
+
+    function isInScrollRegion(el: Element): boolean {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const overflowXStyle = getComputedStyle(node).overflowX;
+        if (overflowXStyle === "auto" || overflowXStyle === "scroll") {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    const viewportWidth = window.innerWidth;
+    for (const el of Array.from(document.body.querySelectorAll("*"))) {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      if (rect.right > viewportWidth + TOLERANCE && !isInScrollRegion(el)) {
+        const testid = el.getAttribute("data-testid");
+        const label = testid
+          ? `[data-testid="${testid}"]`
+          : el.tagName.toLowerCase() +
+            (el.className && typeof el.className === "string"
+              ? `.${el.className.trim().split(/\s+/).join(".")}`
+              : "");
+        found.push(
+          `element past viewport: ${label} right=${rect.right.toFixed(1)} > ${viewportWidth}`,
+        );
+      }
+    }
+    return found;
+  });
+
+  if (violations.length > 0) {
+    throw new Error(`[GEO] Geometric defect(s) in ${relPath}:\n  - ${violations.join("\n  - ")}`);
+  }
+}
+
 // ── Core capture helpers ───────────────────────────────────────────────────────
 
 /**
@@ -116,6 +199,9 @@ const SCREENSHOT_DIRS = [
  * paint settle, screenshots to `screenshots/{relPath}`, and appends the
  * matching manifest entry. Screenshot and INDEX.md row are one atomic
  * operation — an unmanifested capture is structurally impossible.
+ *
+ * Also runs the geometric layout gate (see above) at the viewport just set —
+ * every capture is checked, named by its own relPath on failure.
  */
 async function recordScreenshot(
   page: Page,
@@ -127,6 +213,7 @@ async function recordScreenshot(
 ): Promise<void> {
   await page.setViewportSize(viewport);
   await paintSettle(page);
+  await assertNoGeometricDefects(page, relPath);
   await page.screenshot({ path: `screenshots/${relPath}`, fullPage });
   addManifestEntry(relPath, stateId, route);
 }
