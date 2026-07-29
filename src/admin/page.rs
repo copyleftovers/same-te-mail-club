@@ -1720,6 +1720,14 @@ fn SwapFormSection(
                             })
                             .collect_view()}
                     </select>
+                    <p
+                        id="sender-b-error"
+                        class="field-error"
+                        aria-live="assertive"
+                        data-testid="sender-b-error"
+                    >
+                        {move || sender_b_error.get()}
+                    </p>
                 </div>
                 // Secondary variant (FU-20): reverses S3's per-form primary call.
                 // FU-20 grades emphasis per PAGE, not per form — the season's
