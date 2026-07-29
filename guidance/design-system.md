@@ -95,6 +95,8 @@ Three woff2 files, copied from `same-te-landing/fonts/` into `public/fonts/`:
 
 All served as woff2-only with `font-display: swap`.
 
+CyGrotesk's foundry asset renders Cyrillic U+0454 ('є') as a defective glyph (indistinguishable from 'с'). Owner ruling: ship the native glyph as-is — no unicode-range fallback carve-out. A corrected-glyph commission is the only accepted upgrade path.
+
 ### Font Stacks
 
 ```
