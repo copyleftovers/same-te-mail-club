@@ -899,7 +899,8 @@ fn render_enrollment_open(
                 }.into_any(),
             }}
             <button
-                class="btn w-full"
+                class="btn"
+                data-width="block"
                 type="submit"
                 data-testid="enroll-button"
                 disabled=move || pending.get() || !hydrated.get()
@@ -950,7 +951,8 @@ fn render_preparing(
 
         <leptos::form::ActionForm action=confirm_action>
             <button
-                class="btn w-full"
+                class="btn"
+                data-width="block"
                 type="submit"
                 data-testid="confirm-ready-button"
                 disabled=move || confirm_pending.get() || !hydrated.get()

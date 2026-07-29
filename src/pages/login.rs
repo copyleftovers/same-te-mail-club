@@ -826,7 +826,8 @@ fn LoginStepRouter(
                     </p>
                 </div>
                 <button
-                    class="btn w-full"
+                    class="btn"
+                    data-width="block"
                     type="submit"
                     data-testid="send-otp-button"
                     disabled=move || request_pending.get() || !hydrated.get()
@@ -859,7 +860,7 @@ fn LoginStepRouter(
                         {td!(Locale::uk, login_otp_label)}
                     </label>
                     <input
-                        class="field-input mx-auto block max-w-[12ch]"
+                        class="field-input"
                         id="code-input"
                         type="text"
                         name="code"
@@ -879,43 +880,50 @@ fn LoginStepRouter(
                         {move || if is_otp_error { Some(td!(Locale::uk, login_otp_invalid_error)) } else { None }}
                     </p>
                 </div>
-                <button class="btn w-full" type="submit" data-testid="verify-otp-button">
+                <button class="btn" data-width="block" type="submit" data-testid="verify-otp-button">
                     {td!(Locale::uk, login_verify_button)}
                 </button>
             </form>
             // Resend: re-dispatches request_action with the stored phone.
             // Disabled for 60s after every send (mirrors server 1/60s rate limit).
             // aria-live="polite" so the countdown does not interrupt the assertive OTP error region.
-            <button
-                type="button"
-                class="btn mt-(--density-space-sm)"
-                data-variant="link"
-                data-testid="resend-otp-button"
-                aria-live="polite"
-                // Braces are load-bearing: bare `>` in an unbraced view! attribute
-                // expression is parsed as the closing `>` of the tag, causing the
-                // remaining attributes to leak as text nodes.
-                disabled={move || resend_cooldown.get() > 0 || !hydrated.get()}
-                on:click=move |_| resend()
-            >
-                {move || {
-                    let secs = resend_cooldown.get();
-                    if secs > 0 {
-                        td!(Locale::uk, login_resend_code_cooldown, seconds = secs).into_any()
-                    } else {
-                        td!(Locale::uk, login_resend_code_button).into_any()
-                    }
-                }}
-            </button>
-            <button
-                type="button"
-                class="btn mt-(--density-space-sm)"
-                data-variant="link"
-                data-testid="back-to-phone-button"
-                on:click=move |_| request_action.value().set(None)
-            >
-                {td!(Locale::uk, login_change_phone_button)}
-            </button>
+            // Declared column, not inline flow: as bare inline-flex siblings these
+            // two line-broke on text width, so a 3px label-length delta decided
+            // whether they composed as one row or two — and the cooldown→resend
+            // label swap crossed exactly that threshold. The wrapper fixes the axis
+            // and the slot count, so state changes only substitute text.
+            <div class="btn-group" data-direction="column">
+                <button
+                    type="button"
+                    class="btn"
+                    data-variant="link"
+                    data-testid="resend-otp-button"
+                    aria-live="polite"
+                    // Braces are load-bearing: bare `>` in an unbraced view! attribute
+                    // expression is parsed as the closing `>` of the tag, causing the
+                    // remaining attributes to leak as text nodes.
+                    disabled={move || resend_cooldown.get() > 0 || !hydrated.get()}
+                    on:click=move |_| resend()
+                >
+                    {move || {
+                        let secs = resend_cooldown.get();
+                        if secs > 0 {
+                            td!(Locale::uk, login_resend_code_cooldown, seconds = secs).into_any()
+                        } else {
+                            td!(Locale::uk, login_resend_code_button).into_any()
+                        }
+                    }}
+                </button>
+                <button
+                    type="button"
+                    class="btn"
+                    data-variant="link"
+                    data-testid="back-to-phone-button"
+                    on:click=move |_| request_action.value().set(None)
+                >
+                    {td!(Locale::uk, login_change_phone_button)}
+                </button>
+            </div>
         </div>
 
         // ── Step 3: Invite code ───────────────────────────────────────────────
@@ -1014,7 +1022,8 @@ where
                 </p>
             </div>
             <button
-                class="btn w-full"
+                class="btn"
+                data-width="block"
                 type="submit"
                 data-testid="submit-invite-code-button"
                 disabled=move || validate_pending.get() || !hydrated.get()
@@ -1100,7 +1109,8 @@ where
                 </p>
             </div>
             <button
-                class="btn w-full"
+                class="btn"
+                data-width="block"
                 type="submit"
                 data-testid="create-account-button"
                 disabled=move || register_pending.get() || !hydrated.get()
@@ -1112,15 +1122,19 @@ where
                 }}
             </button>
         </form>
-        // Back button — lets user re-enter the code if they made a typo
-        <button
-            type="button"
-            class="btn mt-(--density-space-sm)"
-            data-variant="link"
-            data-testid="back-to-invite-code-button"
-            on:click=move |_| on_back()
-        >
-            {td!(Locale::uk, login_change_phone_button)}
-        </button>
+        // Back button — lets user re-enter the code if they made a typo.
+        // Same declared column as the OTP step's meta actions, so the
+        // primary→meta boundary has one owner (.auth-card .btn-group).
+        <div class="btn-group" data-direction="column">
+            <button
+                type="button"
+                class="btn"
+                data-variant="link"
+                data-testid="back-to-invite-code-button"
+                on:click=move |_| on_back()
+            >
+                {td!(Locale::uk, login_change_phone_button)}
+            </button>
+        </div>
     }
 }

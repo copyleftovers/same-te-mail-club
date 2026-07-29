@@ -178,59 +178,67 @@ pub fn OnboardingPage() -> impl IntoView {
                     <p>{td!(Locale::uk, onboarding_description)}</p>
 
                     <leptos::form::ActionForm action=onboard_action>
-                        <div class="flex flex-col gap-(--density-space-md)">
-                            <div class="field w-full">
-                                <label class="field-label" for="np-city">
-                                    {td!(Locale::uk, onboarding_city_label)}
-                                </label>
-                                <input
-                                    class="field-input"
-                                    type="text"
-                                    id="np-city"
-                                    name="city"
-                                    placeholder="Київ"
-                                    required
-                                    data-testid="np-city-input"
-                                    aria-invalid=move || city_error.get().map(|_| "true")
-                                    aria-describedby="np-city-error"
-                                />
-                                <p
-                                    id="np-city-error"
-                                    class="field-error"
-                                    aria-live="assertive"
-                                    data-testid="np-city-error"
-                                >
-                                    {move || city_error.get()}
-                                </p>
-                            </div>
-                            <div class="field w-full">
-                                <label class="field-label" for="np-number">
-                                    {td!(Locale::uk, onboarding_np_number_label)}
-                                </label>
-                                <input
-                                    class="field-input"
-                                    id="np-number"
-                                    type="text"
-                                    inputmode="numeric"
-                                    name="np_number"
-                                    placeholder="123"
-                                    required
-                                    data-testid="np-number-input"
-                                    aria-invalid=move || np_error.get().map(|_| "true")
-                                    aria-describedby="np-number-error"
-                                />
-                                <p
-                                    id="np-number-error"
-                                    class="field-error"
-                                    aria-live="assertive"
-                                    data-testid="np-number-error"
-                                >
-                                    {move || np_error.get()}
-                                </p>
-                            </div>
+                        // Fields are direct form children, exactly as in login.rs.
+                        // The removed wrapper's only job was a `gap` that summed with
+                        // `.field + .field` (flexbox adds gap between margin boxes) and
+                        // painted a 51px hole against 24px elsewhere on the card. With
+                        // the wrapper gone each boundary has exactly one CSS owner:
+                        // `.field + .field` between the fields, and
+                        // `.auth-card .field + button` for field→primary — the latter
+                        // only matches because the button's previous sibling is now a
+                        // .field rather than the wrapper.
+                        <div class="field">
+                            <label class="field-label" for="np-city">
+                                {td!(Locale::uk, onboarding_city_label)}
+                            </label>
+                            <input
+                                class="field-input"
+                                type="text"
+                                id="np-city"
+                                name="city"
+                                placeholder="Київ"
+                                required
+                                data-testid="np-city-input"
+                                aria-invalid=move || city_error.get().map(|_| "true")
+                                aria-describedby="np-city-error"
+                            />
+                            <p
+                                id="np-city-error"
+                                class="field-error"
+                                aria-live="assertive"
+                                data-testid="np-city-error"
+                            >
+                                {move || city_error.get()}
+                            </p>
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="np-number">
+                                {td!(Locale::uk, onboarding_np_number_label)}
+                            </label>
+                            <input
+                                class="field-input"
+                                id="np-number"
+                                type="text"
+                                inputmode="numeric"
+                                name="np_number"
+                                placeholder="123"
+                                required
+                                data-testid="np-number-input"
+                                aria-invalid=move || np_error.get().map(|_| "true")
+                                aria-describedby="np-number-error"
+                            />
+                            <p
+                                id="np-number-error"
+                                class="field-error"
+                                aria-live="assertive"
+                                data-testid="np-number-error"
+                            >
+                                {move || np_error.get()}
+                            </p>
                         </div>
                         <button
-                            class="btn w-full mt-(--density-space-lg)"
+                            class="btn"
+                            data-width="block"
                             type="submit"
                             data-testid="save-onboarding-button"
                             disabled=move || onboard_pending.get() || !hydrated.get()
