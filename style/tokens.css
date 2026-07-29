@@ -4,7 +4,9 @@
 
 /* ── Tier 1: Raw tokens (generate utility classes) ─────────────── */
 @theme {
-  --color-brand-orange: oklch(0.63 0.22 31);
+  /* INS-03: computed white-on-fill was 3.88:1 at L=0.63 (FAIL, both modes —
+     raw token, never reassigns); L=0.59 clears 4.58:1 at the same hue/chroma. */
+  --color-brand-orange: oklch(0.59 0.22 31);
   --color-brand-pink: oklch(0.88 0.04 15);
   --color-brand-gray: oklch(0.45 0.01 250);
   --color-brand-blue: oklch(0.78 0.11 240);
@@ -164,8 +166,10 @@
        the AA ceiling: error text (0.68) on 0.27 = 4.59:1; on 0.28 it drops to
        4.44:1 — below the 4.5:1 normal-text minimum. */
     --color-panel-dark: oklch(0.27 0.01 250);
-    /* Stepper pending/locked marker + connector fill: +0.15 L solid step above
-       base so the sequence structure stays visible (alpha 0.2 gray was invisible). */
-    --color-step-idle: oklch(0.30 0.01 250);
+    /* Stepper pending/locked marker + connector fill: +0.12 L solid step above
+       base so the sequence structure stays visible (alpha 0.2 gray was invisible).
+       INS-03: at 0.30 the idle digit (--color-text-muted, 0.65) was 4.22:1 (FAIL);
+       0.27 clears 4.66:1. */
+    --color-step-idle: oklch(0.27 0.01 250);
   }
 }

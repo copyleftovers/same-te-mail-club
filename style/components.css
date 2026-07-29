@@ -165,9 +165,11 @@
     pointer-events: none;
   }
 
-  /* loading state — less opaque than disabled, cursor signals in-progress work */
+  /* loading state — no opacity dilution: INS-03 computed white-on-accent at
+     0.75 opacity drops to 2.93–4.35:1 (FAIL) across variant/mode combos, and
+     even 0.97 still fails the tightest case (primary text); solid fill is the
+     only computed-safe option. cursor:wait + pointer-events:none signal busy. */
   .btn[aria-busy="true"] {
-    opacity: 0.75;
     cursor: wait;
     pointer-events: none;
   }
@@ -1482,8 +1484,12 @@
      oklch 0.58 in dark), but at their light-calibrated 0.15–0.2 alpha they still
      read as near-zero contrast on near-black. Raise the alpha in dark so grouping
      (card rows, table separators) is a visible structural signal.
-     0.4 alpha of oklch(0.58) over base(0.15) ≈ a perceptible hairline; solid
-     borders (field-input, th 2px) already meet ≥3:1 via --color-border itself. */
+     INS-03: computed 1.69:1 against --color-surface-raised (where these borders
+     actually render — .admin-section/.card/.invite-code-card always sit on the
+     raised surface, never bare page background); decorative panel edge, not a
+     1.4.11-scoped boundary, so this is a visible lift over the prior alpha, not
+     an AA claim. Solid borders (field-input, th 2px) already meet ≥3:1 via
+     --color-border itself. */
   @media (prefers-color-scheme: dark) {
     .invite-code-card,
     .data-table-wrapper,
