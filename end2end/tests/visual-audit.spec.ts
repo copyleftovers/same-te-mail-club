@@ -672,10 +672,20 @@ test.describe.serial("Visual Audit", () => {
 
     // ── MO-01: toast lifecycle — appear, auto-dismiss ──
     // generate_invite_action fires admin_invite_codes_generated_toast (admin/page.rs:170-178).
-    // [data-state="leaving"] is a genuine ~150ms real-time window (toast.rs:
-    // TOAST_EXIT_MS=3850ms .. TOAST_DISMISS_MS=4000ms) — too narrow for this
-    // harness to land on deterministically. Two robust checks substitute: the
-    // toast appearing, and it eventually clearing (no narrow-window race).
+    // [data-state="leaving"] (toast.rs: TOAST_EXIT_MS=3850ms .. TOAST_DISMISS_MS
+    // =4000ms) is NOT capturable via a screenshot, confirmed empirically (a
+    // fresh-context page.clock.install() + pauseAt(Date.now()+2000) BEFORE the
+    // trigger, then runFor(3900), DOES land the DOM deterministically on
+    // data-state="leaving" — install() alone does not pause the clock, per
+    // Playwright's own Clock docs; pauseAt() does). The problem is the CAPTURE,
+    // not the timing: the visual transition is a real CSS `animation: toast-out
+    // 150ms` (components.css), driven by the compositor, not JS — page.clock
+    // cannot freeze it. recordScreenshot's mandatory paintSettle is ALSO 150ms,
+    // so by the time any screenshot fires, the animation has always already
+    // finished (fill-mode: forwards holds it at opacity:0) — a captured
+    // "leaving" frame would be visually identical to no-toast-at-all, which is
+    // a misleading file, not a documented state. Two robust checks substitute:
+    // the toast appearing, and it eventually clearing (no narrow-window race).
     await triggerInviteCodeGeneration(page);
     const toast = page.getByTestId("toast");
     await expect(toast).toHaveAttribute("data-state", "visible");
@@ -684,8 +694,7 @@ test.describe.serial("Visual Audit", () => {
     await expect(toast).not.toBeVisible({ timeout: 6000 });
 
     // ── CO-06 + MO-01: toast under reduced motion — confirms slide-in is suppressed ──
-    // Same document, clock still installed — no navigation, so the fake clock
-    // stays tied to this trigger's timer too (unused here; only "visible" matters).
+    // Same document, no page.clock involved here — only "visible" matters.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await triggerInviteCodeGeneration(page);
     await expect(toast).toHaveAttribute("data-state", "visible");
