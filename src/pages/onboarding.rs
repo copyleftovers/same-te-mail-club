@@ -1,6 +1,6 @@
 use crate::error::{FIELD_DISCRIMINANT_SEPARATOR, strip_server_error_prefix};
 use crate::hooks::use_hydrated;
-use crate::i18n::i18n::{t, use_i18n};
+use crate::i18n::i18n::{Locale, td};
 use leptos::prelude::*;
 use leptos_use::use_preferred_dark;
 
@@ -109,7 +109,6 @@ fn parse_field_error(stripped: &str) -> (Option<RejectedField>, &str) {
 #[allow(clippy::too_many_lines)]
 #[component]
 pub fn OnboardingPage() -> impl IntoView {
-    let i18n = use_i18n();
     // (message, rejected field) — both None until the first error
     let (city_error, set_city_error) = signal(Option::<String>::None);
     let (np_error, set_np_error) = signal(Option::<String>::None);
@@ -175,14 +174,14 @@ pub fn OnboardingPage() -> impl IntoView {
                 // instead of shrink-wrapping as a bare flex child of .auth-card —
                 // the same centered treatment login's step headings get (RV-10).
                 <div>
-                    <h1>{t!(i18n, onboarding_page_title)}</h1>
-                    <p>{t!(i18n, onboarding_description)}</p>
+                    <h1>{td!(Locale::uk, onboarding_page_title)}</h1>
+                    <p>{td!(Locale::uk, onboarding_description)}</p>
 
                     <leptos::form::ActionForm action=onboard_action>
                         <div class="flex flex-col gap-(--density-space-md)">
                             <div class="field w-full">
                                 <label class="field-label" for="np-city">
-                                    {t!(i18n, onboarding_city_label)}
+                                    {td!(Locale::uk, onboarding_city_label)}
                                 </label>
                                 <input
                                     class="field-input"
@@ -206,7 +205,7 @@ pub fn OnboardingPage() -> impl IntoView {
                             </div>
                             <div class="field w-full">
                                 <label class="field-label" for="np-number">
-                                    {t!(i18n, onboarding_np_number_label)}
+                                    {td!(Locale::uk, onboarding_np_number_label)}
                                 </label>
                                 <input
                                     class="field-input"
@@ -239,7 +238,7 @@ pub fn OnboardingPage() -> impl IntoView {
                             {move || if onboard_pending.get() {
                                 "Зберігаю...".into_any()
                             } else {
-                                t!(i18n, onboarding_save_button).into_any()
+                                td!(Locale::uk, onboarding_save_button).into_any()
                             }}
                         </button>
                     </leptos::form::ActionForm>

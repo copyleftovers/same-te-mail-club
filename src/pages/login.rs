@@ -1,6 +1,6 @@
 use crate::error::strip_server_error_prefix;
 use crate::hooks::use_hydrated;
-use crate::i18n::i18n::{t, t_string, use_i18n};
+use crate::i18n::i18n::{Locale, td, td_string};
 use leptos::prelude::*;
 use leptos::server_fn::ServerFn;
 use leptos_use::use_preferred_dark;
@@ -714,7 +714,6 @@ fn LoginStepRouter(
     #[cfg(not(feature = "ssr"))]
     const OTP_RESEND_COOLDOWN_SECS: u32 = 60;
 
-    let i18n = use_i18n();
     let request_pending = request_action.pending();
 
     // ── Resend cooldown (Fault-03) ────────────────────────────────────────────
@@ -790,12 +789,12 @@ fn LoginStepRouter(
             if otp_step.get() || is_pending || is_otp_error { "none" } else { "" }
         }>
             <h1>
-                {t!(i18n, auth_phone_step_heading)}
+                {td!(Locale::uk, auth_phone_step_heading)}
             </h1>
             <leptos::form::ActionForm action=request_action>
                 <div class="field">
                     <label class="field-label" for="phone-input">
-                        {t!(i18n, login_phone_label)}
+                        {td!(Locale::uk, login_phone_label)}
                     </label>
                     <input
                         class="field-input"
@@ -833,9 +832,9 @@ fn LoginStepRouter(
                     disabled=move || request_pending.get() || !hydrated.get()
                 >
                     {move || if request_pending.get() {
-                        t!(i18n, common_loading).into_any()
+                        td!(Locale::uk, common_loading).into_any()
                     } else {
-                        t!(i18n, login_send_code_button).into_any()
+                        td!(Locale::uk, login_send_code_button).into_any()
                     }}
                 </button>
             </leptos::form::ActionForm>
@@ -848,7 +847,7 @@ fn LoginStepRouter(
             if (otp_step.get() || is_otp_error) && !is_pending { "" } else { "none" }
         }>
             <h1>
-                {t!(i18n, auth_otp_step_heading)}
+                {td!(Locale::uk, auth_otp_step_heading)}
             </h1>
             // Native POST form — no hydration gate needed (works without WASM).
             // verify_otp_code sets an HttpOnly cookie; ActionForm fetch responses
@@ -857,7 +856,7 @@ fn LoginStepRouter(
                 <input type="hidden" name="phone" prop:value=submitted_phone />
                 <div class="field">
                     <label class="field-label" for="code-input">
-                        {t!(i18n, login_otp_label)}
+                        {td!(Locale::uk, login_otp_label)}
                     </label>
                     <input
                         class="field-input mx-auto block max-w-[12ch]"
@@ -877,11 +876,11 @@ fn LoginStepRouter(
                         aria-live="assertive"
                         data-testid="otp-error"
                     >
-                        {move || if is_otp_error { Some(t!(i18n, login_otp_invalid_error)) } else { None }}
+                        {move || if is_otp_error { Some(td!(Locale::uk, login_otp_invalid_error)) } else { None }}
                     </p>
                 </div>
                 <button class="btn w-full" type="submit" data-testid="verify-otp-button">
-                    {t!(i18n, login_verify_button)}
+                    {td!(Locale::uk, login_verify_button)}
                 </button>
             </form>
             // Resend: re-dispatches request_action with the stored phone.
@@ -902,9 +901,9 @@ fn LoginStepRouter(
                 {move || {
                     let secs = resend_cooldown.get();
                     if secs > 0 {
-                        t!(i18n, login_resend_code_cooldown, seconds = secs).into_any()
+                        td!(Locale::uk, login_resend_code_cooldown, seconds = secs).into_any()
                     } else {
-                        t!(i18n, login_resend_code_button).into_any()
+                        td!(Locale::uk, login_resend_code_button).into_any()
                     }
                 }}
             </button>
@@ -915,7 +914,7 @@ fn LoginStepRouter(
                 data-testid="back-to-phone-button"
                 on:click=move |_| request_action.value().set(None)
             >
-                {t!(i18n, login_change_phone_button)}
+                {td!(Locale::uk, login_change_phone_button)}
             </button>
         </div>
 
@@ -928,7 +927,7 @@ fn LoginStepRouter(
             }
         >
             <h1>
-                {t!(i18n, auth_invite_code_step_heading)}
+                {td!(Locale::uk, auth_invite_code_step_heading)}
             </h1>
             <InviteCodeForm
                 hydrated=hydrated
@@ -970,7 +969,6 @@ fn InviteCodeForm<F>(hydrated: ReadSignal<bool>, on_submit: F) -> impl IntoView
 where
     F: Fn(String) + 'static,
 {
-    let i18n = use_i18n();
     let validate_action = ServerAction::<ValidateInviteCode>::new();
     let validate_pending = validate_action.pending();
 
@@ -993,14 +991,14 @@ where
         <leptos::form::ActionForm action=validate_action>
             <div class="field">
                 <label class="field-label" for="invite-code-input">
-                    {t!(i18n, auth_invite_code_prompt)}
+                    {td!(Locale::uk, auth_invite_code_prompt)}
                 </label>
                 <input
                     class="field-input"
                     id="invite-code-input"
                     type="text"
                     name="code"
-                    placeholder=move || t_string!(i18n, auth_invite_code_placeholder)
+                    placeholder=move || td_string!(Locale::uk, auth_invite_code_placeholder)
                     data-testid="invite-code-input"
                     aria-describedby="invite-code-error"
                     aria-invalid=move || error_msg().is_some().then_some("true")
@@ -1022,9 +1020,9 @@ where
                 disabled=move || validate_pending.get() || !hydrated.get()
             >
                 {move || if validate_pending.get() {
-                    t!(i18n, common_loading).into_any()
+                    td!(Locale::uk, common_loading).into_any()
                 } else {
-                    t!(i18n, auth_invite_code_submit_button).into_any()
+                    td!(Locale::uk, auth_invite_code_submit_button).into_any()
                 }}
             </button>
         </leptos::form::ActionForm>
@@ -1049,15 +1047,14 @@ fn NameCollectionForm<F>(
 where
     F: Fn() + 'static,
 {
-    let i18n = use_i18n();
     let register_pending = register_action.pending();
 
     view! {
         <h1>
-            {t!(i18n, auth_name_step_heading)}
+            {td!(Locale::uk, auth_name_step_heading)}
         </h1>
         <p class="text-[length:var(--text-secondary)] text-(--color-text-muted)">
-            {t!(i18n, auth_name_context)}
+            {td!(Locale::uk, auth_name_context)}
         </p>
         // Native POST form — not ActionForm — because register_with_code sets
         // a session cookie via ResponseOptions, which only works for full HTTP
@@ -1071,14 +1068,14 @@ where
             />
             <div class="field">
                 <label class="field-label" for="legal-name-input">
-                    {t!(i18n, auth_name_prompt)}
+                    {td!(Locale::uk, auth_name_prompt)}
                 </label>
                 <input
                     class="field-input"
                     id="legal-name-input"
                     type="text"
                     name="name"
-                    placeholder=move || t_string!(i18n, participants_name_placeholder)
+                    placeholder=move || td_string!(Locale::uk, participants_name_placeholder)
                     data-testid="legal-name-input"
                     aria-describedby="legal-name-error"
                     aria-invalid=move || {
@@ -1109,9 +1106,9 @@ where
                 disabled=move || register_pending.get() || !hydrated.get()
             >
                 {move || if register_pending.get() {
-                    t!(i18n, common_loading).into_any()
+                    td!(Locale::uk, common_loading).into_any()
                 } else {
-                    t!(i18n, auth_name_submit_button).into_any()
+                    td!(Locale::uk, auth_name_submit_button).into_any()
                 }}
             </button>
         </form>
@@ -1123,7 +1120,7 @@ where
             data-testid="back-to-invite-code-button"
             on:click=move |_| on_back()
         >
-            {t!(i18n, login_change_phone_button)}
+            {td!(Locale::uk, login_change_phone_button)}
         </button>
     }
 }

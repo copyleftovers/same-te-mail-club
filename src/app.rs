@@ -1,4 +1,4 @@
-use crate::i18n::i18n::{t, t_string, use_i18n};
+use crate::i18n::i18n::{Locale, td, td_string};
 use leptos::prelude::*;
 use leptos_meta::{MetaTags, Stylesheet, Title, provide_meta_context};
 use leptos_router::{
@@ -65,13 +65,11 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
 #[component]
 pub fn App() -> impl IntoView {
     provide_meta_context();
-    // provide_i18n_context is deprecated in favour of <I18nContextProvider>
-    // component, but the component pattern requires wrapping App children in the
-    // view macro which restructures the entire routing setup — out of scope for
-    // this i18n pass.
-    #[allow(deprecated)]
-    crate::i18n::i18n::provide_i18n_context();
-    let i18n = use_i18n();
+    // Single-locale app (uk only, no runtime switching): translations use td!/td_string!
+    // with a fixed Locale::uk rather than a reactive I18nContext. The reactive context's
+    // isomorphic cookie-sync effect (leptos_i18n 0.6.1) raced per-request SSR scope
+    // disposal under concurrent load; this app has no use for the machinery it exists
+    // for, so it's removed rather than patched. See orchestration_log/recon/2026-07-29/.
 
     // Fetch current user once at app load — used for all auth guards
     // Create a logout action at the app level so its version can trigger refetches
@@ -89,7 +87,7 @@ pub fn App() -> impl IntoView {
 
     view! {
         <Stylesheet id="leptos" href="/pkg/samete.css" />
-        <Title text=t_string!(i18n, app_title) />
+        <Title text=td_string!(Locale::uk, app_title) />
 
         <Router>
             <div class="flex min-h-dvh flex-col">
@@ -100,9 +98,9 @@ pub fn App() -> impl IntoView {
                         <div class="page-frame" data-testid="not-found">
                             <div class="prose-page">
                                 <div class="empty-state">
-                                    <h1 class="empty-state-headline">{t!(i18n, app_not_found)}</h1>
-                                    <p class="empty-state-body">{t!(i18n, not_found_body)}</p>
-                                    <a href="/" class="btn">{t!(i18n, not_found_home_link)}</a>
+                                    <h1 class="empty-state-headline">{td!(Locale::uk, app_not_found)}</h1>
+                                    <p class="empty-state-body">{td!(Locale::uk, not_found_body)}</p>
+                                    <a href="/" class="btn">{td!(Locale::uk, not_found_home_link)}</a>
                                 </div>
                             </div>
                         </div>
@@ -186,7 +184,6 @@ fn Header() -> impl IntoView {
 #[component]
 fn HeaderNav() -> impl IntoView {
     use crate::hooks::use_hydrated;
-    let i18n = use_i18n();
     let pathname = leptos_router::hooks::use_location().pathname;
     let hydrated = use_hydrated();
     let logout_action =
@@ -215,7 +212,7 @@ fn HeaderNav() -> impl IntoView {
                             class="header-nav-link"
                             data-testid="nav-admin-link"
                         >
-                            {t!(i18n, admin_nav_dashboard)}
+                            {td!(Locale::uk, admin_nav_dashboard)}
                         </a>
                     })}
                 </Suspense>
@@ -228,7 +225,7 @@ fn HeaderNav() -> impl IntoView {
                         data-testid="logout-button"
                         disabled=move || !hydrated.get()
                     >
-                        {t!(i18n, nav_logout)}
+                        {td!(Locale::uk, nav_logout)}
                     </button>
                 </leptos::form::ActionForm>
             </div>

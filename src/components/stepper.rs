@@ -1,16 +1,16 @@
-use crate::i18n::i18n::{t, use_i18n};
+use crate::i18n::i18n::{Locale, td};
 use crate::types::Phase;
 use leptos::prelude::*;
 
 /// Phase label for the given phase, resolved from i18n.
-fn phase_label(i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>, phase: Phase) -> AnyView {
+fn phase_label(phase: Phase) -> AnyView {
     match phase {
-        Phase::Enrollment => t!(i18n, season_phase_enrollment).into_any(),
-        Phase::Preparation => t!(i18n, season_phase_preparation).into_any(),
-        Phase::Assignment => t!(i18n, season_phase_assignment).into_any(),
-        Phase::Delivery => t!(i18n, season_phase_delivery).into_any(),
-        Phase::Complete => t!(i18n, season_phase_complete).into_any(),
-        Phase::Cancelled => t!(i18n, season_phase_cancelled).into_any(),
+        Phase::Enrollment => td!(Locale::uk, season_phase_enrollment).into_any(),
+        Phase::Preparation => td!(Locale::uk, season_phase_preparation).into_any(),
+        Phase::Assignment => td!(Locale::uk, season_phase_assignment).into_any(),
+        Phase::Delivery => td!(Locale::uk, season_phase_delivery).into_any(),
+        Phase::Complete => td!(Locale::uk, season_phase_complete).into_any(),
+        Phase::Cancelled => td!(Locale::uk, season_phase_cancelled).into_any(),
     }
 }
 
@@ -18,10 +18,7 @@ fn phase_label(i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>, phase:
 /// (one per phase) mirroring the desktop abandoned strip's marker language,
 /// plus the muted "Сезон скасовано" line — RV-08: text alone rendered the
 /// terminal state as a different shape on mobile than the desktop strip.
-fn abandoned_compact_indicator(
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
-    phase_count: usize,
-) -> AnyView {
+fn abandoned_compact_indicator(phase_count: usize) -> AnyView {
     view! {
         <div class="stepper-compact-abandoned" data-status="abandoned" aria-hidden="true">
             <ol class="stepper-compact-abandoned-markers">
@@ -30,7 +27,7 @@ fn abandoned_compact_indicator(
                     .collect_view()}
             </ol>
             <p class="stepper-compact-abandoned-label">
-                {t!(i18n, season_stepper_cancelled)}
+                {td!(Locale::uk, season_stepper_cancelled)}
             </p>
         </div>
     }
@@ -56,8 +53,6 @@ pub fn PhaseStepper(
     /// The current active phase
     current_phase: Phase,
 ) -> impl IntoView {
-    let i18n = use_i18n();
-
     // Phase sequence (excludes Cancelled — it's not in the forward progression)
     let phases = [
         Phase::Enrollment,
@@ -84,14 +79,14 @@ pub fn PhaseStepper(
     // Compact (mobile) indicator: "Крок N з 5: <phase>" for active phases,
     // the abandoned dash-marker row (see `abandoned_compact_indicator`) for cancelled.
     let compact = if is_cancelled {
-        abandoned_compact_indicator(i18n, phases.len())
+        abandoned_compact_indicator(phases.len())
     } else {
         let step = current_step;
         view! {
             <p class="stepper-compact" aria-hidden="true">
-                {t!(i18n, season_stepper_compact_prefix, step = step)}
+                {td!(Locale::uk, season_stepper_compact_prefix, step = step)}
                 " "
-                {phase_label(i18n, current_phase)}
+                {phase_label(current_phase)}
             </p>
         }
         .into_any()
@@ -121,7 +116,7 @@ pub fn PhaseStepper(
                         };
 
                         // Get phase label from i18n
-                        let label = phase_label(i18n, phase);
+                        let label = phase_label(phase);
 
                         // Connector before step (except for first step).
                         // Green when the preceding step is completed; abandoned when cancelled.

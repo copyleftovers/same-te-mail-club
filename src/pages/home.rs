@@ -2,7 +2,7 @@ use crate::components::skeleton::SkeletonFallback;
 use crate::components::toast::use_toast;
 use crate::error::{FIELD_DISCRIMINANT_SEPARATOR, strip_server_error_prefix};
 use crate::hooks::use_hydrated;
-use crate::i18n::i18n::{t, t_string, use_i18n};
+use crate::i18n::i18n::{Locale, td, td_string};
 use crate::types::ReceiptStatus;
 use leptos::prelude::*;
 
@@ -639,7 +639,6 @@ pub async fn confirm_receipt(received: String, note: Option<String>) -> Result<(
 /// Single component, single match on `HomeState`. No scattered conditionals.
 #[component]
 pub fn HomePage() -> impl IntoView {
-    let i18n = use_i18n();
     let enroll_action = ServerAction::<EnrollInSeason>::new();
     let confirm_action = ServerAction::<ConfirmReady>::new();
     let receipt_action = ServerAction::<ConfirmReceipt>::new();
@@ -662,14 +661,16 @@ pub fn HomePage() -> impl IntoView {
     // Toast feedback for successful actions
     Effect::new(move |_| {
         if let Some(Ok(())) = enroll_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, home_toast_enrolled).to_string()));
+            set_toast.set(Some(
+                td_string!(Locale::uk, home_toast_enrolled).to_string(),
+            ));
         }
     });
 
     Effect::new(move |_| {
         if let Some(Ok(())) = confirm_action.value().get() {
             set_toast.set(Some(
-                t_string!(i18n, home_toast_confirmed_ready).to_string(),
+                td_string!(Locale::uk, home_toast_confirmed_ready).to_string(),
             ));
         }
     });
@@ -717,7 +718,6 @@ pub fn HomePage() -> impl IntoView {
                                         confirm_action,
                                         receipt_action,
                                         hydrated,
-                                        i18n,
                                     )
                                 }
                             })
@@ -762,7 +762,6 @@ fn render_enrollment_open(
     existing_address: Option<(String, i32)>,
     enroll_action: ServerAction<EnrollInSeason>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> AnyView {
     let pending = enroll_action.pending();
     // Per-field error messages, derived from enroll_action's discriminated
@@ -794,33 +793,32 @@ fn render_enrollment_open(
             })
     };
     view! {
-        <h1>{t!(i18n, home_enroll_open_heading)}</h1>
+        <h1>{td!(Locale::uk, home_enroll_open_heading)}</h1>
 
         {theme
             .map(|theme_val| {
                 view! {
                     <p class="overline-label" data-testid="season-theme">
-                        {t!(i18n, home_theme_label)}
+                        {td!(Locale::uk, home_theme_label)}
                         {theme_val.clone()}
                     </p>
                 }
             })}
 
-        <p>{t!(i18n, home_enroll_invitation)}</p>
+        <p>{td!(Locale::uk, home_enroll_invitation)}</p>
 
-        <p>{t!(i18n, home_enroll_expectation)}</p>
+        <p>{td!(Locale::uk, home_enroll_expectation)}</p>
 
-        <p>{t!(i18n, home_guideline)}</p>
+        <p>{td!(Locale::uk, home_guideline)}</p>
 
         <p class="deadline">
-            {t!(i18n, home_enroll_deadline, deadline = deadline.to_string())}
+            {td!(Locale::uk, home_enroll_deadline, deadline = deadline.to_string())}
         </p>
 
         <leptos::form::ActionForm action=enroll_action>
             {match existing_address {
                 Some((city, branch_number)) => {
-                    let branch_text = t!(
-                        i18n,
+                    let branch_text = td!(Locale::uk,
                         home_recipient_branch,
                         branch_number = branch_number,
                         city = city.clone()
@@ -832,12 +830,12 @@ fn render_enrollment_open(
                         <article class="card" data-testid="existing-address">
                             <dl class="info-list">
                                 <div class="info-item">
-                                    <dt class="info-label">{t!(i18n, home_saved_address_label)}</dt>
+                                    <dt class="info-label">{td!(Locale::uk, home_saved_address_label)}</dt>
                                     <dd class="info-value">{branch_text}</dd>
                                 </div>
                             </dl>
                             <p class="text-sm text-(--color-text-muted) mt-(--density-space-sm)">
-                                {t!(i18n, home_saved_address_note)}
+                                {td!(Locale::uk, home_saved_address_note)}
                             </p>
                         </article>
                         <input type="hidden" name="use_existing_address" value="true" />
@@ -852,7 +850,7 @@ fn render_enrollment_open(
                     <div class="flex flex-col gap-(--density-space-md) sm:flex-row sm:gap-(--density-space-sm)">
                         <div class="field sm:w-1/2">
                             <label class="field-label" for="enroll-city">
-                                {t!(i18n, home_city_label)}
+                                {td!(Locale::uk, home_city_label)}
                             </label>
                             <input
                                 class="field-input"
@@ -875,7 +873,7 @@ fn render_enrollment_open(
                         </div>
                         <div class="field sm:w-1/2">
                             <label class="field-label" for="enroll-number">
-                                {t!(i18n, home_np_number_label)}
+                                {td!(Locale::uk, home_np_number_label)}
                             </label>
                             <input
                                 class="field-input"
@@ -907,9 +905,9 @@ fn render_enrollment_open(
                 disabled=move || pending.get() || !hydrated.get()
             >
                 {move || if pending.get() {
-                    t!(i18n, home_pending_enrolling).into_any()
+                    td!(Locale::uk, home_pending_enrolling).into_any()
                 } else {
-                    t!(i18n, home_enroll_button).into_any()
+                    td!(Locale::uk, home_enroll_button).into_any()
                 }}
             </button>
         </leptos::form::ActionForm>
@@ -922,7 +920,6 @@ fn render_preparing(
     deadline_passed: bool,
     confirm_action: ServerAction<ConfirmReady>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> AnyView {
     let confirm_pending = confirm_action.pending();
 
@@ -932,10 +929,10 @@ fn render_preparing(
     if deadline_passed {
         return view! {
             <div class="empty-state">
-                <h1 class="empty-state-headline">{t!(i18n, home_preparing_heading)}</h1>
-                <p class="empty-state-body">{t!(i18n, home_preparing_body)}</p>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_preparing_heading)}</h1>
+                <p class="empty-state-body">{td!(Locale::uk, home_preparing_body)}</p>
                 <p class="deadline" data-testid="season-deadline">
-                    {t!(i18n, home_deadline_label)}
+                    {td!(Locale::uk, home_deadline_label)}
                     {confirm_deadline}
                 </p>
             </div>
@@ -944,10 +941,10 @@ fn render_preparing(
     }
 
     view! {
-        <h1>{t!(i18n, home_preparing_heading)}</h1>
-        <p>{t!(i18n, home_preparing_body)}</p>
+        <h1>{td!(Locale::uk, home_preparing_heading)}</h1>
+        <p>{td!(Locale::uk, home_preparing_body)}</p>
         <p class="deadline" data-testid="season-deadline">
-            {t!(i18n, home_deadline_label)}
+            {td!(Locale::uk, home_deadline_label)}
             {confirm_deadline}
         </p>
 
@@ -959,9 +956,9 @@ fn render_preparing(
                 disabled=move || confirm_pending.get() || !hydrated.get()
             >
                 {move || if confirm_pending.get() {
-                    t!(i18n, home_pending_confirming).into_any()
+                    td!(Locale::uk, home_pending_confirming).into_any()
                 } else {
-                    t!(i18n, home_confirm_ready_button).into_any()
+                    td!(Locale::uk, home_confirm_ready_button).into_any()
                 }}
             </button>
         </leptos::form::ActionForm>
@@ -973,22 +970,21 @@ fn render_receipt_form(
     receipt_action: ServerAction<ConfirmReceipt>,
     receipt_pending: Memo<bool>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> impl IntoView {
     view! {
         <section>
-            <h3>{t!(i18n, home_confirm_receipt_heading)}</h3>
+            <h3>{td!(Locale::uk, home_confirm_receipt_heading)}</h3>
 
             <leptos::form::ActionForm action=receipt_action>
                 <div class="field">
                     <label class="field-label" for="receipt-note">
-                        {t!(i18n, home_receipt_note_label)}
+                        {td!(Locale::uk, home_receipt_note_label)}
                     </label>
                     <textarea
                         class="field-input"
                         id="receipt-note"
                         name="note"
-                        placeholder=move || t_string!(i18n, home_receipt_note_placeholder)
+                        placeholder=move || td_string!(Locale::uk, home_receipt_note_placeholder)
                         data-testid="receipt-note-input"
                         aria-invalid=move || {
                             receipt_action.value().get().and_then(Result::err).map(|_| "true")
@@ -1006,9 +1002,9 @@ fn render_receipt_form(
                         disabled=move || receipt_pending.get() || !hydrated.get()
                     >
                         {move || if receipt_pending.get() {
-                            t!(i18n, home_pending_sending).into_any()
+                            td!(Locale::uk, home_pending_sending).into_any()
                         } else {
-                            t!(i18n, home_received_button).into_any()
+                            td!(Locale::uk, home_received_button).into_any()
                         }}
                     </button>
                     <button
@@ -1021,9 +1017,9 @@ fn render_receipt_form(
                         disabled=move || receipt_pending.get() || !hydrated.get()
                     >
                         {move || if receipt_pending.get() {
-                            t!(i18n, home_pending_sending).into_any()
+                            td!(Locale::uk, home_pending_sending).into_any()
                         } else {
-                            t!(i18n, home_not_received_button).into_any()
+                            td!(Locale::uk, home_not_received_button).into_any()
                         }}
                     </button>
                 </div>
@@ -1039,20 +1035,19 @@ fn render_assignment_details(
     recipient_branch_number: i32,
     receipt_action: ServerAction<ConfirmReceipt>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> AnyView {
     let receipt_pending = receipt_action.pending();
 
-    let recipient_branch_text = t!(
-        i18n,
+    let recipient_branch_text = td!(
+        Locale::uk,
         home_recipient_branch,
         branch_number = recipient_branch_number,
         city = recipient_city.to_string()
     );
 
     view! {
-        <h1>{t!(i18n, home_assigned_heading)}</h1>
-        <p>{t!(i18n, home_send_instructions)}</p>
+        <h1>{td!(Locale::uk, home_assigned_heading)}</h1>
+        <p>{td!(Locale::uk, home_send_instructions)}</p>
 
         <article class="card">
             <h3 data-testid="recipient-name">
@@ -1060,13 +1055,13 @@ fn render_assignment_details(
             </h3>
             <dl class="info-list">
                 <div class="info-item">
-                    <dt class="info-label">{t!(i18n, home_branch_label)}</dt>
+                    <dt class="info-label">{td!(Locale::uk, home_branch_label)}</dt>
                     <dd class="info-value" data-testid="recipient-branch">
                         {recipient_branch_text}
                     </dd>
                 </div>
                 <div class="info-item">
-                    <dt class="info-label">{t!(i18n, home_phone_label)}</dt>
+                    <dt class="info-label">{td!(Locale::uk, home_phone_label)}</dt>
                     <dd class="info-value">
                         <a
                             href=format!("tel:{}", recipient_phone.to_string())
@@ -1080,7 +1075,7 @@ fn render_assignment_details(
             </dl>
         </article>
 
-        {render_receipt_form(receipt_action, receipt_pending, hydrated, i18n)}
+        {render_receipt_form(receipt_action, receipt_pending, hydrated)}
     }
     .into_any()
 }
@@ -1091,25 +1086,22 @@ fn render_assignment_details(
 /// see that fact reflected back, not the same "thank you" copy shown for a
 /// successful delivery. `NoResponse` cannot reach here — `resolve_delivery_state`
 /// only produces `HomeState::ReceiptConfirmed` for `Received`/`NotReceived`.
-fn render_receipt_confirmed(
-    status: ReceiptStatus,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
-) -> AnyView {
+fn render_receipt_confirmed(status: ReceiptStatus) -> AnyView {
     match status {
         ReceiptStatus::NotReceived => view! {
             <div class="empty-state">
-                <h1 class="empty-state-headline">{t!(i18n, home_not_received_heading)}</h1>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_not_received_heading)}</h1>
                 <p class="empty-state-body" data-testid="receipt-thanks">
-                    {t!(i18n, home_reported_label)}
+                    {td!(Locale::uk, home_reported_label)}
                 </p>
             </div>
         }
         .into_any(),
         ReceiptStatus::Received | ReceiptStatus::NoResponse => view! {
             <div class="empty-state">
-                <h1 class="empty-state-headline">{t!(i18n, home_thanks_heading)}</h1>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_thanks_heading)}</h1>
                 <p class="empty-state-body" data-testid="receipt-thanks">
-                    {t!(i18n, home_received_confirmed_body)}
+                    {td!(Locale::uk, home_received_confirmed_body)}
                 </p>
             </div>
         }
@@ -1126,21 +1118,20 @@ fn render_home_state(
     confirm_action: ServerAction<ConfirmReady>,
     receipt_action: ServerAction<ConfirmReceipt>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> AnyView {
     match state {
         HomeState::NoSeason => view! {
             <div class="empty-state">
-                <h1 class="empty-state-headline">{t!(i18n, home_no_season_heading)}</h1>
-                <p class="empty-state-body">{t!(i18n, home_no_season)}</p>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_no_season_heading)}</h1>
+                <p class="empty-state-body">{td!(Locale::uk, home_no_season)}</p>
             </div>
         }
         .into_any(),
 
         HomeState::EnrollmentNotOpen => view! {
             <div class="empty-state" data-testid="enrollment-not-open">
-                <h1 class="empty-state-headline">{t!(i18n, home_enrollment_not_open_heading)}</h1>
-                <p class="empty-state-body">{t!(i18n, home_enrollment_not_open_body)}</p>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_enrollment_not_open_heading)}</h1>
+                <p class="empty-state-body">{td!(Locale::uk, home_enrollment_not_open_body)}</p>
             </div>
         }
         .into_any(),
@@ -1155,16 +1146,15 @@ fn render_home_state(
             existing_address,
             enroll_action,
             hydrated,
-            i18n,
         ),
 
         HomeState::Enrolled { confirm_deadline } => view! {
             <div class="empty-state">
-                <h1 class="empty-state-headline">{t!(i18n, home_enrolled_heading)}</h1>
-                <p class="empty-state-body">{t!(i18n, home_enrolled_desc)}</p>
-                <p class="empty-state-body">{t!(i18n, home_enrolled_milestone)}</p>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_enrolled_heading)}</h1>
+                <p class="empty-state-body">{td!(Locale::uk, home_enrolled_desc)}</p>
+                <p class="empty-state-body">{td!(Locale::uk, home_enrolled_milestone)}</p>
                 <p class="deadline">
-                    {t!(i18n, home_deadline_label)}
+                    {td!(Locale::uk, home_deadline_label)}
                     {confirm_deadline}
                 </p>
             </div>
@@ -1179,24 +1169,23 @@ fn render_home_state(
             deadline_passed,
             confirm_action,
             hydrated,
-            i18n,
         ),
 
         HomeState::Confirmed => view! {
             <div class="empty-state">
-                <h1 class="empty-state-headline">{t!(i18n, home_ready_confirmed_heading)}</h1>
-                <p class="empty-state-body">{t!(i18n, home_waiting_assignment)}</p>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_ready_confirmed_heading)}</h1>
+                <p class="empty-state-body">{td!(Locale::uk, home_waiting_assignment)}</p>
             </div>
         }
         .into_any(),
 
         HomeState::Assigning => view! {
             <div class="empty-state">
-                <h1 class="empty-state-headline">{t!(i18n, home_assigning_heading)}</h1>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_assigning_heading)}</h1>
                 <span class="badge" data-status="ready" data-testid="assigning-in-progress-badge">
-                    {t!(i18n, home_assigning_in_progress_label)}
+                    {td!(Locale::uk, home_assigning_in_progress_label)}
                 </span>
-                <p class="empty-state-body">{t!(i18n, home_assigning_desc)}</p>
+                <p class="empty-state-body">{td!(Locale::uk, home_assigning_desc)}</p>
             </div>
         }
         .into_any(),
@@ -1213,23 +1202,22 @@ fn render_home_state(
             recipient_branch_number,
             receipt_action,
             hydrated,
-            i18n,
         ),
 
-        HomeState::ReceiptConfirmed { status } => render_receipt_confirmed(status, i18n),
+        HomeState::ReceiptConfirmed { status } => render_receipt_confirmed(status),
 
         HomeState::Complete => view! {
             <div class="empty-state">
-                <h1 class="empty-state-headline">{t!(i18n, home_complete_heading)}</h1>
-                <p class="empty-state-body">{t!(i18n, home_thanks_participation)}</p>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_complete_heading)}</h1>
+                <p class="empty-state-body">{td!(Locale::uk, home_thanks_participation)}</p>
             </div>
         }
         .into_any(),
 
         HomeState::Cancelled => view! {
             <div class="empty-state" data-testid="season-cancelled">
-                <h1 class="empty-state-headline">{t!(i18n, home_season_cancelled_title)}</h1>
-                <p class="empty-state-body">{t!(i18n, home_season_cancelled_body)}</p>
+                <h1 class="empty-state-headline">{td!(Locale::uk, home_season_cancelled_title)}</h1>
+                <p class="empty-state-body">{td!(Locale::uk, home_season_cancelled_body)}</p>
             </div>
         }
         .into_any(),

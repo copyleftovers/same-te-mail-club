@@ -17,7 +17,7 @@ use crate::components::stepper::PhaseStepper;
 use crate::components::toast::use_toast;
 use crate::error::{FIELD_DISCRIMINANT_SEPARATOR, strip_server_error_prefix};
 use crate::hooks::use_hydrated;
-use crate::i18n::i18n::{t, t_string, use_i18n};
+use crate::i18n::i18n::{Locale, td, td_string};
 use crate::types::InviteCodeStatus;
 use leptos::prelude::*;
 
@@ -35,7 +35,6 @@ use leptos::prelude::*;
 #[allow(clippy::too_many_lines)]
 #[component]
 pub fn AdminPage() -> impl IntoView {
-    let i18n = use_i18n();
     let set_toast = use_toast();
     let hydrated = use_hydrated();
 
@@ -118,55 +117,63 @@ pub fn AdminPage() -> impl IntoView {
     // ── Toast feedback for successful actions ─────────────────────────────────
     Effect::new(move |_| {
         if let Some(Ok(())) = create_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, admin_season_created_toast).into()));
+            set_toast.set(Some(
+                td_string!(Locale::uk, admin_season_created_toast).into(),
+            ));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(())) = launch_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, admin_season_launched_toast).into()));
+            set_toast.set(Some(
+                td_string!(Locale::uk, admin_season_launched_toast).into(),
+            ));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(())) = advance_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, admin_season_advanced_toast).into()));
+            set_toast.set(Some(
+                td_string!(Locale::uk, admin_season_advanced_toast).into(),
+            ));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(())) = cancel_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, admin_season_cancelled_toast).into()));
+            set_toast.set(Some(
+                td_string!(Locale::uk, admin_season_cancelled_toast).into(),
+            ));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(_)) = generate_action.value().get() {
             set_toast.set(Some(
-                t_string!(i18n, admin_assignments_generated_toast).into(),
+                td_string!(Locale::uk, admin_assignments_generated_toast).into(),
             ));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(_)) = season_open_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, admin_sms_sent_toast).into()));
+            set_toast.set(Some(td_string!(Locale::uk, admin_sms_sent_toast).into()));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(_)) = assignment_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, admin_sms_sent_toast).into()));
+            set_toast.set(Some(td_string!(Locale::uk, admin_sms_sent_toast).into()));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(_)) = confirm_nudge_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, admin_sms_sent_toast).into()));
+            set_toast.set(Some(td_string!(Locale::uk, admin_sms_sent_toast).into()));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(_)) = receipt_nudge_action.value().get() {
-            set_toast.set(Some(t_string!(i18n, admin_sms_sent_toast).into()));
+            set_toast.set(Some(td_string!(Locale::uk, admin_sms_sent_toast).into()));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(())) = deactivate_action.value().get() {
             set_toast.set(Some(
-                t_string!(i18n, admin_participant_deactivated_toast).into(),
+                td_string!(Locale::uk, admin_participant_deactivated_toast).into(),
             ));
         }
     });
@@ -177,14 +184,14 @@ pub fn AdminPage() -> impl IntoView {
             .is_some_and(|r| r.is_ok())
         {
             set_toast.set(Some(
-                t_string!(i18n, admin_invite_codes_generated_toast).into(),
+                td_string!(Locale::uk, admin_invite_codes_generated_toast).into(),
             ));
         }
     });
     Effect::new(move |_| {
         if let Some(Ok(())) = revoke_invite_action.value().get() {
             set_toast.set(Some(
-                t_string!(i18n, admin_invite_codes_revoked_toast).into(),
+                td_string!(Locale::uk, admin_invite_codes_revoked_toast).into(),
             ));
         }
     });
@@ -223,7 +230,7 @@ pub fn AdminPage() -> impl IntoView {
         <div class="prose-page" data-testid="dashboard-content">
             // FU-21: brand-anchor page title — admin previously had no h1, so the
             // heading scale started at h2 (section) with nothing above it.
-            <h1>{t!(i18n, admin_page_title)}</h1>
+            <h1>{td!(Locale::uk, admin_page_title)}</h1>
             <div id="action-error" role="alert" aria-live="assertive" data-testid="action-error">
                 {move || action_error().map(|e| {
                     let stripped = strip_server_error_prefix(&e);
@@ -236,7 +243,7 @@ pub fn AdminPage() -> impl IntoView {
 
             // ── Season section ─────────────────────────────────────────────────
             <section class="admin-section" data-testid="season-section">
-                <h2>{t!(i18n, season_page_title)}</h2>
+                <h2>{td!(Locale::uk, season_page_title)}</h2>
                 <Suspense fallback=move || view! { <SkeletonFallback /> }>
                     {move || {
                         admin_state
@@ -254,7 +261,6 @@ pub fn AdminPage() -> impl IntoView {
                                     assignment_action,
                                     receipt_nudge_action,
                                     hydrated,
-                                    i18n,
                                 ),
                             })
                     }}
@@ -266,7 +272,7 @@ pub fn AdminPage() -> impl IntoView {
                 {move || {
                     preview.get().map(|result| match result {
                         Ok(Some(ref p)) => {
-                            render_assignment_section(p, generate_action, swap_action, hydrated, i18n)
+                            render_assignment_section(p, generate_action, swap_action, hydrated)
                         }
                         _ => ().into_any(),
                     })
@@ -287,7 +293,7 @@ pub fn AdminPage() -> impl IntoView {
                 hydrated=hydrated
             />
             <section class="admin-section" data-testid="participant-list-section">
-                <h2>{t!(i18n, participants_list_title)}</h2>
+                <h2>{td!(Locale::uk, participants_list_title)}</h2>
                 <ParticipantListSection
                     participants=participants
                     deactivate_action=deactivate_action
@@ -315,10 +321,9 @@ fn render_season_section(
     assignment_action: ServerAction<SendAssignmentSms>,
     receipt_nudge_action: ServerAction<SendReceiptNudgeSms>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> AnyView {
     match &state.season {
-        None => render_create_form(create_action, hydrated, i18n, CreateFormContext::Standalone),
+        None => render_create_form(create_action, hydrated, CreateFormContext::Standalone),
         Some(season) => render_active_season(
             season,
             state.participant_count,
@@ -331,7 +336,6 @@ fn render_season_section(
             assignment_action,
             receipt_nudge_action,
             hydrated,
-            i18n,
         ),
     }
 }
@@ -382,7 +386,6 @@ enum CreateFormContext {
 fn render_create_form(
     create_action: ServerAction<CreateSeason>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
     context: CreateFormContext,
 ) -> AnyView {
     let pending = create_action.pending();
@@ -433,15 +436,15 @@ fn render_create_form(
         <div data-testid="create-season-form">
             {(context == CreateFormContext::Standalone).then(|| view! {
                 <p class="text-[length:var(--text-secondary)] text-(--color-text-muted) mb-(--density-space-sm)">
-                    {t!(i18n, home_no_season_heading)}
+                    {td!(Locale::uk, home_no_season_heading)}
                 </p>
             })}
             <section>
-                <h3 class="overline-label">{t!(i18n, season_create_form_title)}</h3>
+                <h3 class="overline-label">{td!(Locale::uk, season_create_form_title)}</h3>
                 <leptos::form::ActionForm action=create_action>
                     <div class="field">
                         <label class="field-label" for="signup-deadline">
-                            {t!(i18n, season_signup_deadline_label)}
+                            {td!(Locale::uk, season_signup_deadline_label)}
                         </label>
                         <input
                             class="field-input"
@@ -459,7 +462,7 @@ fn render_create_form(
                     </div>
                     <div class="field">
                         <label class="field-label" for="confirm-deadline">
-                            {t!(i18n, season_confirm_deadline_label)}
+                            {td!(Locale::uk, season_confirm_deadline_label)}
                         </label>
                         <input
                             class="field-input"
@@ -477,7 +480,7 @@ fn render_create_form(
                     </div>
                     <div class="field">
                         <label class="field-label" for="theme">
-                            {t!(i18n, season_theme_label)}
+                            {td!(Locale::uk, season_theme_label)}
                         </label>
                         <input
                             class="field-input"
@@ -485,7 +488,7 @@ fn render_create_form(
                             type="text"
                             name="theme"
                             maxlength="100"
-                            placeholder=move || t_string!(i18n, season_theme_placeholder)
+                            placeholder=move || td_string!(Locale::uk, season_theme_placeholder)
                             data-testid="theme-input"
                         />
                     </div>
@@ -497,9 +500,9 @@ fn render_create_form(
                         attr:aria-busy=move || pending.get().then_some("true")
                     >
                         {move || if pending.get() {
-                            t!(i18n, admin_season_creating_loading).into_any()
+                            td!(Locale::uk, admin_season_creating_loading).into_any()
                         } else {
-                            t!(i18n, season_create_button).into_any()
+                            td!(Locale::uk, season_create_button).into_any()
                         }}
                     </button>
                 </leptos::form::ActionForm>
@@ -523,7 +526,6 @@ fn render_active_season(
     assignment_action: ServerAction<SendAssignmentSms>,
     receipt_nudge_action: ServerAction<SendReceiptNudgeSms>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> AnyView {
     let launch_pending = launch_action.pending();
     let advance_pending = advance_action.pending();
@@ -575,16 +577,16 @@ fn render_active_season(
             <dl class="info-list" data-testid="season-summary">
                 {theme.as_ref().map(|theme_val| view! {
                     <div class="info-item">
-                        <dt class="info-label">{t!(i18n, season_theme_display_label)}</dt>
+                        <dt class="info-label">{td!(Locale::uk, season_theme_display_label)}</dt>
                         <dd class="info-value" data-testid="season-theme">{theme_val.clone()}</dd>
                     </div>
                 })}
                 <div class="info-item">
-                    <dt class="info-label">{t!(i18n, season_signup_deadline_display)}</dt>
+                    <dt class="info-label">{td!(Locale::uk, season_signup_deadline_display)}</dt>
                     <dd class="info-value" data-testid="season-deadline">{signup_deadline_str.clone()}</dd>
                 </div>
                 <div class="info-item">
-                    <dt class="info-label">{t!(i18n, season_confirm_deadline_display)}</dt>
+                    <dt class="info-label">{td!(Locale::uk, season_confirm_deadline_display)}</dt>
                     <dd class="info-value">{confirm_deadline_str.clone()}</dd>
                 </div>
                 {if is_terminal {
@@ -592,11 +594,11 @@ fn render_active_season(
                 } else if launched {
                     view! {
                         <div class="info-item">
-                            <dt class="info-label">{t!(i18n, season_enrolled_label)}</dt>
+                            <dt class="info-label">{td!(Locale::uk, season_enrolled_label)}</dt>
                             <dd class="info-value">{enrolled_count.to_string()}</dd>
                         </div>
                         <div class="info-item">
-                            <dt class="info-label">{t!(i18n, season_confirmed_label)}</dt>
+                            <dt class="info-label">{td!(Locale::uk, season_confirmed_label)}</dt>
                             <dd class="info-value" data-testid="confirmed-count">{confirmed_count.to_string()}</dd>
                         </div>
                     }.into_any()
@@ -607,7 +609,7 @@ fn render_active_season(
                     // stray <p>. Reuses the existing bare-label key (uk.json:78).
                     view! {
                         <div class="info-item">
-                            <dt class="info-label">{t!(i18n, admin_pre_launch_participant_count)}</dt>
+                            <dt class="info-label">{td!(Locale::uk, admin_pre_launch_participant_count)}</dt>
                             <dd class="info-value" data-testid="pre-launch-participant-count">{participant_count.to_string()}</dd>
                         </div>
                     }.into_any()
@@ -617,9 +619,9 @@ fn render_active_season(
             // Terminal-state badge — inline status indicator for Cancelled/Complete
             {if is_terminal {
                 let (status, label) = if phase == crate::types::Phase::Cancelled {
-                    ("inactive", t_string!(i18n, season_phase_cancelled))
+                    ("inactive", td_string!(Locale::uk, season_phase_cancelled))
                 } else {
-                    ("confirmed", t_string!(i18n, season_phase_complete))
+                    ("confirmed", td_string!(Locale::uk, season_phase_complete))
                 };
                 view! {
                     <span class="badge" data-status=status data-testid="season-terminal-badge">
@@ -639,7 +641,7 @@ fn render_active_season(
                 view! {
                     <div>
                         <p class="alert" data-variant="attention" data-testid="not-received-alert">
-                            {t!(i18n, admin_not_received_label)}
+                            {td!(Locale::uk, admin_not_received_label)}
                             {not_received_count}
                         </p>
                         // Per-reporter drill-down (UX-01): the count alone gave
@@ -647,7 +649,7 @@ fn render_active_season(
                         // free-text note the recipient wrote. Canonical
                         // .info-list label:value shape, no new component class.
                         <p class="text-[length:var(--text-secondary)] text-(--color-text-muted)">
-                            {t!(i18n, admin_not_received_reports_heading)}
+                            {td!(Locale::uk, admin_not_received_reports_heading)}
                         </p>
                         <dl class="info-list" data-testid="not-received-reports">
                             {not_received_reports.iter().map(|r| {
@@ -659,7 +661,7 @@ fn render_active_season(
                                         <dd class="info-value" data-testid="not-received-report-note">
                                             {match note {
                                                 Some(n) => n.into_any(),
-                                                None => t!(i18n, admin_not_received_note_empty).into_any(),
+                                                None => td!(Locale::uk, admin_not_received_note_empty).into_any(),
                                             }}
                                         </dd>
                                     </div>
@@ -685,7 +687,6 @@ fn render_active_season(
                 assignment_action,
                 receipt_nudge_action,
                 hydrated,
-                i18n,
             )}
 
             // Action buttons: launch, advance, cancel
@@ -702,9 +703,9 @@ fn render_active_season(
                                 attr:aria-busy=move || launch_pending.get().then_some("true")
                             >
                                 {move || if launch_pending.get() {
-                                    t!(i18n, admin_season_launching_loading).into_any()
+                                    td!(Locale::uk, admin_season_launching_loading).into_any()
                                 } else {
-                                    t!(i18n, season_launch_button).into_any()
+                                    td!(Locale::uk, season_launch_button).into_any()
                                 }}
                             </button>
                         </leptos::form::ActionForm>
@@ -732,9 +733,9 @@ fn render_active_season(
                                     attr:aria-busy=move || advance_pending.get().then_some("true")
                                 >
                                     {move || if advance_pending.get() {
-                                        t!(i18n, admin_season_advancing_loading).into_any()
+                                        td!(Locale::uk, admin_season_advancing_loading).into_any()
                                     } else {
-                                        t!(i18n, season_advance_button).into_any()
+                                        td!(Locale::uk, season_advance_button).into_any()
                                     }}
                                 </button>
                             </leptos::form::ActionForm>
@@ -744,7 +745,7 @@ fn render_active_season(
                                         class="text-[length:var(--text-secondary)] text-(--color-text-muted)"
                                         data-testid="advance-blocked-hint"
                                     >
-                                        {t!(i18n, season_advance_blocked_hint)}
+                                        {td!(Locale::uk, season_advance_blocked_hint)}
                                     </p>
                                 }.into_any()
                             } else {
@@ -766,7 +767,7 @@ fn render_active_season(
                             fallback=move || {
                                 view! {
                                     <div data-testid="cancel-confirmation">
-                                        <p>{t!(i18n, season_cancel_confirm_prompt)}</p>
+                                        <p>{td!(Locale::uk, season_cancel_confirm_prompt)}</p>
                                         // Adjacent Так/Ні buttons use the .btn-group primitive
                                         // (flex + wrap + gap) rather than ad-hoc flex utilities (S7).
                                         <div class="btn-group mt-(--density-space-sm)">
@@ -780,9 +781,9 @@ fn render_active_season(
                                                     attr:aria-busy=move || cancel_pending.get().then_some("true")
                                                 >
                                                     {move || if cancel_pending.get() {
-                                                        t!(i18n, admin_season_cancelling_loading).into_any()
+                                                        td!(Locale::uk, admin_season_cancelling_loading).into_any()
                                                     } else {
-                                                        t!(i18n, season_cancel_confirm_yes).into_any()
+                                                        td!(Locale::uk, season_cancel_confirm_yes).into_any()
                                                     }}
                                                 </button>
                                             </leptos::form::ActionForm>
@@ -793,7 +794,7 @@ fn render_active_season(
                                                 data-testid="cancel-back-button"
                                                 on:click=move |_| set_confirming.set(false)
                                             >
-                                                {t!(i18n, season_cancel_confirm_no)}
+                                                {td!(Locale::uk, season_cancel_confirm_no)}
                                             </button>
                                         </div>
                                     </div>
@@ -808,7 +809,7 @@ fn render_active_season(
                                 disabled=move || !hydrated.get()
                                 on:click=move |_| set_confirming.set(true)
                             >
-                                {t!(i18n, season_cancel_button)}
+                                {td!(Locale::uk, season_cancel_button)}
                             </button>
                         </Show>
                     }.into_any()
@@ -826,7 +827,6 @@ fn render_active_season(
                         {render_create_form(
                             create_action,
                             hydrated,
-                            i18n,
                             CreateFormContext::AfterTerminalSeason,
                         )}
                     </div>
@@ -860,7 +860,6 @@ fn render_phase_sms(
     assignment_action: ServerAction<SendAssignmentSms>,
     receipt_nudge_action: ServerAction<SendReceiptNudgeSms>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> AnyView {
     use crate::types::Phase;
 
@@ -876,9 +875,9 @@ fn render_phase_sms(
                     // R2-05: one grammar for a "labeled action sub-group" —
                     // the overline-label heading already used by the
                     // invite-code sub-sections, not a bordered box.
-                    <h3 class="overline-label">{t!(i18n, sms_season_open_section_title)}</h3>
+                    <h3 class="overline-label">{td!(Locale::uk, sms_season_open_section_title)}</h3>
                     <p class="text-[length:var(--text-secondary)] text-(--color-text-muted)">
-                        {t!(i18n, sms_season_open_target)}
+                        {td!(Locale::uk, sms_season_open_target)}
                     </p>
                     <div class="sms-trigger-action">
                         <leptos::form::ActionForm action=season_open_action>
@@ -892,9 +891,9 @@ fn render_phase_sms(
                                 attr:aria-busy=move || season_open_pending.get().then_some("true")
                             >
                                 {move || if season_open_pending.get() {
-                                    t!(i18n, admin_sms_sending_loading).into_any()
+                                    td!(Locale::uk, admin_sms_sending_loading).into_any()
                                 } else {
-                                    t!(i18n, sms_send_season_open_button).into_any()
+                                    td!(Locale::uk, sms_send_season_open_button).into_any()
                                 }}
                             </button>
                         </leptos::form::ActionForm>
@@ -902,10 +901,10 @@ fn render_phase_sms(
                             class="text-[length:var(--text-secondary)] text-(--color-text-muted)"
                             data-testid="sms-count-active-users"
                         >
-                            {t!(i18n, sms_count_active_users, count = season_open_target_count)}
+                            {td!(Locale::uk, sms_count_active_users, count = season_open_target_count)}
                         </span>
                     </div>
-                    {render_sms_report_inline(move || season_open_action.value().get().and_then(Result::ok), i18n)}
+                    {render_sms_report_inline(move || season_open_action.value().get().and_then(Result::ok))}
                 </div>
             }
             .into_any()
@@ -917,9 +916,9 @@ fn render_phase_sms(
                     // R2-05: one grammar for a "labeled action sub-group" —
                     // the overline-label heading already used by the
                     // invite-code sub-sections, not a bordered box.
-                    <h3 class="overline-label">{t!(i18n, sms_confirm_nudge_section_title)}</h3>
+                    <h3 class="overline-label">{td!(Locale::uk, sms_confirm_nudge_section_title)}</h3>
                     <p class="text-[length:var(--text-secondary)] text-(--color-text-muted)">
-                        {t!(i18n, sms_confirm_nudge_target)}
+                        {td!(Locale::uk, sms_confirm_nudge_target)}
                     </p>
                     <div class="sms-trigger-action">
                         <leptos::form::ActionForm action=confirm_nudge_action>
@@ -933,9 +932,9 @@ fn render_phase_sms(
                                 attr:aria-busy=move || confirm_nudge_pending.get().then_some("true")
                             >
                                 {move || if confirm_nudge_pending.get() {
-                                    t!(i18n, admin_sms_sending_loading).into_any()
+                                    td!(Locale::uk, admin_sms_sending_loading).into_any()
                                 } else {
-                                    t!(i18n, sms_send_confirm_nudge_button).into_any()
+                                    td!(Locale::uk, sms_send_confirm_nudge_button).into_any()
                                 }}
                             </button>
                         </leptos::form::ActionForm>
@@ -943,14 +942,13 @@ fn render_phase_sms(
                             class="text-[length:var(--text-secondary)] text-(--color-text-muted)"
                             data-testid="sms-count-unconfirmed-enrolled"
                         >
-                            {t!(
-                                i18n,
+                            {td!(Locale::uk,
                                 sms_count_unconfirmed_enrolled,
                                 count = unconfirmed_enrolled_count
                             )}
                         </span>
                     </div>
-                    {render_sms_report_inline(move || confirm_nudge_action.value().get().and_then(Result::ok), i18n)}
+                    {render_sms_report_inline(move || confirm_nudge_action.value().get().and_then(Result::ok))}
                 </div>
             }
             .into_any()
@@ -966,9 +964,9 @@ fn render_phase_sms(
                     // groups stack here, same as the invite-code list's
                     // "generate" + "all codes" pair — the second heading
                     // gets the same `mt-(--density-space-lg)` breathing room.
-                    <h3 class="overline-label">{t!(i18n, sms_assignment_section_title)}</h3>
+                    <h3 class="overline-label">{td!(Locale::uk, sms_assignment_section_title)}</h3>
                     <p class="text-[length:var(--text-secondary)] text-(--color-text-muted)">
-                        {t!(i18n, sms_assignment_target)}
+                        {td!(Locale::uk, sms_assignment_target)}
                     </p>
                     <div class="sms-trigger-action">
                         <leptos::form::ActionForm action=assignment_action>
@@ -982,9 +980,9 @@ fn render_phase_sms(
                                 attr:aria-busy=move || assignment_pending.get().then_some("true")
                             >
                                 {move || if assignment_pending.get() {
-                                    t!(i18n, admin_sms_sending_loading).into_any()
+                                    td!(Locale::uk, admin_sms_sending_loading).into_any()
                                 } else {
-                                    t!(i18n, sms_send_assignment_button).into_any()
+                                    td!(Locale::uk, sms_send_assignment_button).into_any()
                                 }}
                             </button>
                         </leptos::form::ActionForm>
@@ -992,20 +990,19 @@ fn render_phase_sms(
                             class="text-[length:var(--text-secondary)] text-(--color-text-muted)"
                             data-testid="sms-count-unnotified-senders"
                         >
-                            {t!(
-                                i18n,
+                            {td!(Locale::uk,
                                 sms_count_unnotified_senders,
                                 count = unnotified_sender_count
                             )}
                         </span>
                     </div>
-                    {render_sms_report_inline(move || assignment_action.value().get().and_then(Result::ok), i18n)}
+                    {render_sms_report_inline(move || assignment_action.value().get().and_then(Result::ok))}
 
                     <h3 class="overline-label mt-(--density-space-lg)">
-                        {t!(i18n, sms_receipt_nudge_section_title)}
+                        {td!(Locale::uk, sms_receipt_nudge_section_title)}
                     </h3>
                     <p class="text-[length:var(--text-secondary)] text-(--color-text-muted)">
-                        {t!(i18n, sms_receipt_nudge_target)}
+                        {td!(Locale::uk, sms_receipt_nudge_target)}
                     </p>
                     <div class="sms-trigger-action">
                         <leptos::form::ActionForm action=receipt_nudge_action>
@@ -1019,9 +1016,9 @@ fn render_phase_sms(
                                 attr:aria-busy=move || receipt_nudge_pending.get().then_some("true")
                             >
                                 {move || if receipt_nudge_pending.get() {
-                                    t!(i18n, admin_sms_sending_loading).into_any()
+                                    td!(Locale::uk, admin_sms_sending_loading).into_any()
                                 } else {
-                                    t!(i18n, sms_send_receipt_nudge_button).into_any()
+                                    td!(Locale::uk, sms_send_receipt_nudge_button).into_any()
                                 }}
                             </button>
                         </leptos::form::ActionForm>
@@ -1029,10 +1026,10 @@ fn render_phase_sms(
                             class="text-[length:var(--text-secondary)] text-(--color-text-muted)"
                             data-testid="sms-count-no-response"
                         >
-                            {t!(i18n, sms_count_no_response, count = no_response_count)}
+                            {td!(Locale::uk, sms_count_no_response, count = no_response_count)}
                         </span>
                     </div>
-                    {render_sms_report_inline(move || receipt_nudge_action.value().get().and_then(Result::ok), i18n)}
+                    {render_sms_report_inline(move || receipt_nudge_action.value().get().and_then(Result::ok))}
                 </div>
             }
             .into_any()
@@ -1050,7 +1047,6 @@ fn render_phase_sms(
 /// Placed inside the trigger card that fired the action.
 fn render_sms_report_inline(
     report_signal: impl Fn() -> Option<SmsReport> + Send + Sync + 'static,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> impl IntoView {
     view! {
         {move || {
@@ -1059,10 +1055,10 @@ fn render_sms_report_inline(
                 view! {
                     <div class="sms-report-result" data-testid="sms-report">
                         <span class="badge" data-status="active" data-testid="sms-sent-confirmation">
-                            {t!(i18n, sms_sent_label)} {report.sent}
+                            {td!(Locale::uk, sms_sent_label)} {report.sent}
                         </span>
                         <span class="badge" data-status=failed_status>
-                            {t!(i18n, sms_failed_label)} {report.failed}
+                            {td!(Locale::uk, sms_failed_label)} {report.failed}
                         </span>
                     </div>
                 }
@@ -1082,7 +1078,6 @@ fn render_assignment_section(
     generate_action: ServerAction<GenerateAssignments>,
     swap_action: ServerAction<SwapAssignment>,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
 ) -> AnyView {
     use crate::types::Phase;
 
@@ -1107,7 +1102,7 @@ fn render_assignment_section(
 
     view! {
         <section class="admin-section" data-testid="assignment-section">
-            <h2>{t!(i18n, assignments_page_title)}</h2>
+            <h2>{td!(Locale::uk, assignments_page_title)}</h2>
 
             // Generate button (only in assignment phase)
             {if is_assignment_phase {
@@ -1115,7 +1110,7 @@ fn render_assignment_section(
                     // RV-11: pairs the button with a one-line description, matching
                     // the sibling action-cards in `render_phase_sms` (each pairs its
                     // trigger button with a target/scope line).
-                    <p>{t!(i18n, assignments_generate_description)}</p>
+                    <p>{td!(Locale::uk, assignments_generate_description)}</p>
                     <leptos::form::ActionForm action=generate_action>
                         // Secondary variant (FU-20): card-local routine action, not
                         // the page's phase-transition control — leaves exactly one
@@ -1129,24 +1124,24 @@ fn render_assignment_section(
                             attr:aria-busy=move || generate_pending.get().then_some("true")
                         >
                             {move || if generate_pending.get() {
-                                t!(i18n, admin_assignments_generating_loading).into_any()
+                                td!(Locale::uk, admin_assignments_generating_loading).into_any()
                             } else if has_assignments {
-                                t!(i18n, assignments_regenerate_button).into_any()
+                                td!(Locale::uk, assignments_regenerate_button).into_any()
                             } else {
-                                t!(i18n, assignments_generate_button).into_any()
+                                td!(Locale::uk, assignments_generate_button).into_any()
                             }}
                         </button>
                     </leptos::form::ActionForm>
                 }.into_any()
             } else {
                 view! {
-                    <p data-testid="released-status">{t!(i18n, assignments_released_note)}</p>
+                    <p data-testid="released-status">{td!(Locale::uk, assignments_released_note)}</p>
                 }.into_any()
             }}
 
             // Cycle visualization
             {if has_assignments {
-                render_cycle_visualization(&cohorts_for_viz, i18n).into_any()
+                render_cycle_visualization(&cohorts_for_viz).into_any()
             } else {
                 ().into_any()
             }}
@@ -1158,7 +1153,6 @@ fn render_assignment_section(
                         swap_action=swap_action
                         season_id=season_id
                         hydrated=hydrated
-                        i18n=i18n
                         links=all_links
                     />
                 }.into_any()
@@ -1171,10 +1165,7 @@ fn render_assignment_section(
 }
 
 /// Render the cycle visualization for all cohorts.
-fn render_cycle_visualization(
-    cohorts: &[CohortPreview],
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
-) -> impl IntoView {
+fn render_cycle_visualization(cohorts: &[CohortPreview]) -> impl IntoView {
     let cohorts_view = cohorts
         .iter()
         .enumerate()
@@ -1183,7 +1174,7 @@ fn render_cycle_visualization(
 
     view! {
         <div>
-            <h3 class="overline-label">{t!(i18n, assignments_cycles_label)}</h3>
+            <h3 class="overline-label">{td!(Locale::uk, assignments_cycles_label)}</h3>
             {cohorts_view}
         </div>
     }
@@ -1600,7 +1591,6 @@ fn SwapFormSection(
     swap_action: ServerAction<SwapAssignment>,
     season_id: String,
     hydrated: ReadSignal<bool>,
-    i18n: leptos_i18n::I18nContext<crate::i18n::i18n::Locale>,
     links: Vec<AssignmentLink>,
 ) -> impl IntoView {
     let swap_pending = swap_action.pending();
@@ -1608,13 +1598,13 @@ fn SwapFormSection(
     let options_b = links;
     view! {
         <section data-testid="override-available">
-            <h3 class="overline-label">{t!(i18n, assignments_swap_title)}</h3>
-            <p>{t!(i18n, assignments_swap_description)}</p>
+            <h3 class="overline-label">{td!(Locale::uk, assignments_swap_title)}</h3>
+            <p>{td!(Locale::uk, assignments_swap_description)}</p>
             <leptos::form::ActionForm action=swap_action>
                 <input type="hidden" name="season_id" value=season_id />
                 <div class="field">
                     <label class="field-label" for="sender-a">
-                        {t!(i18n, assignments_sender_a_label)}
+                        {td!(Locale::uk, assignments_sender_a_label)}
                     </label>
                     <select
                         class="field-input"
@@ -1625,7 +1615,7 @@ fn SwapFormSection(
                         aria-invalid=move || swap_action.value().get().and_then(Result::err).map(|_| "true")
                         aria-describedby="action-error"
                     >
-                        <option value="">{t!(i18n, assignments_select_sender)}</option>
+                        <option value="">{td!(Locale::uk, assignments_select_sender)}</option>
                         {options_a
                             .iter()
                             .map(|link| {
@@ -1638,7 +1628,7 @@ fn SwapFormSection(
                 </div>
                 <div class="field">
                     <label class="field-label" for="sender-b">
-                        {t!(i18n, assignments_sender_b_label)}
+                        {td!(Locale::uk, assignments_sender_b_label)}
                     </label>
                     <select
                         class="field-input"
@@ -1649,7 +1639,7 @@ fn SwapFormSection(
                         aria-invalid=move || swap_action.value().get().and_then(Result::err).map(|_| "true")
                         aria-describedby="action-error"
                     >
-                        <option value="">{t!(i18n, assignments_select_sender)}</option>
+                        <option value="">{td!(Locale::uk, assignments_select_sender)}</option>
                         {options_b
                             .iter()
                             .map(|link| {
@@ -1673,7 +1663,7 @@ fn SwapFormSection(
                     disabled=move || swap_pending.get() || !hydrated.get()
                     attr:aria-busy=move || swap_pending.get().then_some("true")
                 >
-                    {t!(i18n, assignments_apply_button)}
+                    {td!(Locale::uk, assignments_apply_button)}
                 </button>
             </leptos::form::ActionForm>
         </section>
@@ -1690,7 +1680,6 @@ fn InviteCodesSection(
     distributor_options: Resource<Result<Vec<DistributorOption>, ServerFnError>>,
     hydrated: ReadSignal<bool>,
 ) -> impl IntoView {
-    let i18n = use_i18n();
     let generate_pending = generate_invite_action.pending();
     let revoke_pending = revoke_invite_action.pending();
     let (filter_query, set_filter_query) = signal(String::new());
@@ -1711,10 +1700,10 @@ fn InviteCodesSection(
             // Was `.overline-label` — an overline reads as a label ABOVE a heading,
             // inverting hierarchy against its plain-h2 sibling (S5). Aligned to a
             // plain section h2 so the two sub-sections share one heading level.
-            <h2>{t!(i18n, admin_invite_codes_section_title)}</h2>
+            <h2>{td!(Locale::uk, admin_invite_codes_section_title)}</h2>
 
             // ── Generate subsection ───────────────────────────────────────────
-            <h3 class="overline-label">{t!(i18n, admin_invite_codes_generate_subsection_title)}</h3>
+            <h3 class="overline-label">{td!(Locale::uk, admin_invite_codes_generate_subsection_title)}</h3>
 
             <Suspense fallback=|| ()>
                 {move || {
@@ -1731,7 +1720,7 @@ fn InviteCodesSection(
                                     <leptos::form::ActionForm action=generate_invite_action>
                                         <div class="field">
                                             <label class="field-label" for="distributor-id">
-                                                {t!(i18n, admin_invite_codes_distributor_label)}
+                                                {td!(Locale::uk, admin_invite_codes_distributor_label)}
                                             </label>
                                             <select
                                                 class="field-input"
@@ -1743,7 +1732,7 @@ fn InviteCodesSection(
                                                 aria-invalid=move || distributor_error().is_some().then_some("true")
                                             >
                                                 <option value="">
-                                                    {t!(i18n, assignments_select_sender)}
+                                                    {td!(Locale::uk, assignments_select_sender)}
                                                 </option>
                                                 {options_for_view
                                                     .iter()
@@ -1774,7 +1763,7 @@ fn InviteCodesSection(
                                             disabled=move || generate_pending.get() || !hydrated.get()
                                             attr:aria-busy=move || generate_pending.get().then_some("true")
                                         >
-                                            {t!(i18n, admin_invite_codes_generate_button)}
+                                            {td!(Locale::uk, admin_invite_codes_generate_button)}
                                         </button>
                                     </leptos::form::ActionForm>
                                 }
@@ -1795,7 +1784,7 @@ fn InviteCodesSection(
                     aria-live="polite"
                 >
                     <span class="text-sm font-semibold">
-                        {t!(i18n, admin_invite_codes_generated_label)}
+                        {td!(Locale::uk, admin_invite_codes_generated_label)}
                     </span>
                     <span
                         class="invite-code-card-code"
@@ -1813,18 +1802,18 @@ fn InviteCodesSection(
             </Show>
 
             // ── Invite code list subsection ───────────────────────────────────
-            <h3 class="overline-label mt-(--density-space-lg)">{t!(i18n, admin_invite_codes_list_title)}</h3>
+            <h3 class="overline-label mt-(--density-space-lg)">{td!(Locale::uk, admin_invite_codes_list_title)}</h3>
 
             <div class="field">
                 <label class="field-label" for="invite-code-filter">
-                    {t!(i18n, admin_invite_codes_filter_label)}
+                    {td!(Locale::uk, admin_invite_codes_filter_label)}
                 </label>
                 <input
                     class="field-input"
                     id="invite-code-filter"
                     type="text"
                     data-testid="invite-code-filter-input"
-                    placeholder=move || t_string!(i18n, admin_invite_codes_filter_placeholder)
+                    placeholder=move || td_string!(Locale::uk, admin_invite_codes_filter_placeholder)
                     prop:value=move || filter_query.get()
                     on:input=move |ev| {
                         set_filter_query.set(event_target_value(&ev));
@@ -1851,10 +1840,10 @@ fn InviteCodesSection(
                                             data-testid="invite-code-empty-state"
                                         >
                                             <p class="empty-state-headline">
-                                                {t!(i18n, admin_invite_codes_empty_state)}
+                                                {td!(Locale::uk, admin_invite_codes_empty_state)}
                                             </p>
                                             <p class="empty-state-body">
-                                                {t!(i18n, admin_invite_codes_empty_state_body)}
+                                                {td!(Locale::uk, admin_invite_codes_empty_state_body)}
                                             </p>
                                         </div>
                                     }
@@ -1878,7 +1867,7 @@ fn InviteCodesSection(
                                                         class="text-sm text-(--color-text-muted)"
                                                         data-testid="invite-code-filter-count"
                                                     >
-                                                        {t!(i18n, admin_invite_codes_filter_count, count = count)}
+                                                        {td!(Locale::uk, admin_invite_codes_filter_count, count = count)}
                                                     </p>
                                                 }
                                             })
@@ -1918,8 +1907,7 @@ fn InviteCodesSection(
                                                     >
                                                         <div class="info-item">
                                                             <dt class="info-label">
-                                                                {t!(
-                                                                    i18n,
+                                                                {td!(Locale::uk,
                                                                     admin_invite_codes_distributor_label
                                                                 )}
                                                             </dt>
@@ -1938,8 +1926,7 @@ fn InviteCodesSection(
                                                                         data-testid="invite-code-status-badge"
                                                                         data-status="unused"
                                                                     >
-                                                                        {t!(
-                                                                            i18n,
+                                                                        {td!(Locale::uk,
                                                                             admin_invite_codes_status_unused
                                                                         )}
                                                                     </span>
@@ -1953,8 +1940,7 @@ fn InviteCodesSection(
                                                                         data-testid="invite-code-status-badge"
                                                                         data-status="used"
                                                                     >
-                                                                        {t!(
-                                                                            i18n,
+                                                                        {td!(Locale::uk,
                                                                             admin_invite_codes_status_used
                                                                         )}
                                                                     </span>
@@ -1968,8 +1954,7 @@ fn InviteCodesSection(
                                                                         data-testid="invite-code-status-badge"
                                                                         data-status="revoked"
                                                                     >
-                                                                        {t!(
-                                                                            i18n,
+                                                                        {td!(Locale::uk,
                                                                             admin_invite_codes_status_revoked
                                                                         )}
                                                                     </span>
@@ -1998,8 +1983,7 @@ fn InviteCodesSection(
                                                             view! {
                                                                 <div class="info-item">
                                                                     <dt class="info-label">
-                                                                        {t!(
-                                                                            i18n,
+                                                                        {td!(Locale::uk,
                                                                             admin_invite_codes_redeemer_label
                                                                         )}
                                                                     </dt>
@@ -2042,8 +2026,7 @@ fn InviteCodesSection(
                                                                         disabled=move || revoke_pending.get() || !hydrated.get()
                                                                         attr:aria-busy=move || revoke_pending.get().then_some("true")
                                                                     >
-                                                                        {t!(
-                                                                            i18n,
+                                                                        {td!(Locale::uk,
                                                                             admin_invite_codes_revoke_button
                                                                         )}
                                                                     </button>
@@ -2096,7 +2079,6 @@ fn ParticipantListSection(
     participants: Resource<Result<Vec<ParticipantSummary>, ServerFnError>>,
     deactivate_action: ServerAction<DeactivateParticipant>,
 ) -> impl IntoView {
-    let i18n = use_i18n();
     let hydrated = use_hydrated();
 
     view! {
@@ -2111,9 +2093,9 @@ fn ParticipantListSection(
                                 if list.is_empty() {
                                     view! {
                                         <div class="empty-state" data-testid="empty-state">
-                                            <p class="empty-state-headline">{t!(i18n, admin_participants_empty_state)}</p>
+                                            <p class="empty-state-headline">{td!(Locale::uk, admin_participants_empty_state)}</p>
                                             <p class="empty-state-body">
-                                                {t!(i18n, admin_participants_empty_state_body)}
+                                                {td!(Locale::uk, admin_participants_empty_state_body)}
                                             </p>
                                         </div>
                                     }
@@ -2124,10 +2106,10 @@ fn ParticipantListSection(
                                             <table class="data-table">
                                                 <thead>
                                                     <tr>
-                                                        <th>{t!(i18n, participants_table_name)}</th>
-                                                        <th>{t!(i18n, participants_table_phone)}</th>
-                                                        <th>{t!(i18n, participants_table_status)}</th>
-                                                        <th>{t!(i18n, participants_table_actions)}</th>
+                                                        <th>{td!(Locale::uk, participants_table_name)}</th>
+                                                        <th>{td!(Locale::uk, participants_table_phone)}</th>
+                                                        <th>{td!(Locale::uk, participants_table_status)}</th>
+                                                        <th>{td!(Locale::uk, participants_table_actions)}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -2162,7 +2144,7 @@ fn ParticipantListSection(
                                                                                         class="badge"
                                                                                         data-status="active"
                                                                                     >
-                                                                                        {t!(i18n, participants_status_active)}
+                                                                                        {td!(Locale::uk, participants_status_active)}
                                                                                     </span>
                                                                                 }
                                                                                 .into_any()
@@ -2172,7 +2154,7 @@ fn ParticipantListSection(
                                                                                         class="badge"
                                                                                         data-status="inactive"
                                                                                     >
-                                                                                        {t!(i18n, participants_status_deactivated)}
+                                                                                        {td!(Locale::uk, participants_status_deactivated)}
                                                                                     </span>
                                                                                 }
                                                                                 .into_any()
@@ -2190,7 +2172,7 @@ fn ParticipantListSection(
                                                                                             let uid_str = uid_str.clone();
                                                                                             view! {
                                                                                                 <div data-testid="deactivate-confirmation">
-                                                                                                    <p>{t!(i18n, participants_deactivate_confirm_prompt)}</p>
+                                                                                                    <p>{td!(Locale::uk, participants_deactivate_confirm_prompt)}</p>
                                                                                                     // Adjacent Так/Ні buttons use the
                                                                                                     // .btn-group primitive, matching
                                                                                                     // cancel-season (S7).
@@ -2213,10 +2195,9 @@ fn ParticipantListSection(
                                                                                                                 attr:aria-busy=move || deactivate_pending.get().then_some("true")
                                                                                                             >
                                                                                                                 {move || if deactivate_pending.get() {
-                                                                                                                    t!(i18n, admin_participant_deactivating_loading).into_any()
+                                                                                                                    td!(Locale::uk, admin_participant_deactivating_loading).into_any()
                                                                                                                 } else {
-                                                                                                                    t!(
-                                                                                                                        i18n,
+                                                                                                                    td!(Locale::uk,
                                                                                                                         participants_deactivate_confirm_yes
                                                                                                                     )
                                                                                                                     .into_any()
@@ -2231,7 +2212,7 @@ fn ParticipantListSection(
                                                                                                             data-testid="deactivate-back-button"
                                                                                                             on:click=move |_| set_confirming.set(false)
                                                                                                         >
-                                                                                                            {t!(i18n, participants_deactivate_confirm_no)}
+                                                                                                            {td!(Locale::uk, participants_deactivate_confirm_no)}
                                                                                                         </button>
                                                                                                     </div>
                                                                                                 </div>
@@ -2254,7 +2235,7 @@ fn ParticipantListSection(
                                                                                             disabled=move || !hydrated.get()
                                                                                             on:click=move |_| set_confirming.set(true)
                                                                                         >
-                                                                                            {t!(i18n, participants_deactivate_button)}
+                                                                                            {td!(Locale::uk, participants_deactivate_button)}
                                                                                         </button>
                                                                                     </Show>
                                                                                 }
