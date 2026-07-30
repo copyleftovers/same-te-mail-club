@@ -84,3 +84,40 @@
 - Walk surface: end2end/screenshots/walk.html @ 97735c4, 34 states, 221/221 verified. Owner walked auth + participant home only; admin/onboarding/global sections unreviewed by owner. Copy issues deferred by owner to another session.
 - Suite shape now: 42 capture tests / 118 total E2E (116/2/0 full-mode); INS-09 constants 51/50; INDEX carries HEAD stamp.
 - Deferred adds: .btn:disabled link-variant dark contrast; toast alignment-spine observation; mail_club enroll-click flake (watch for recurrence).
+
+## Checkpoint — 03:16 (2026-07-30, overnight: debt wave + V3)
+
+### Narrative
+- **Owner re-walk verdict** on the round-2 render: "improved but broken in NEW ways — unacceptable." Root cause owned: Rule B's one-left-spine overcorrected at desktop widths (content flushed left inside wide centered containers). Plus: postcard styling LIKED but proportions "unnaturally stretched"; OTP meta rows mis-justified; envelope margin rhythm.
+- **Owner directive**: "everything you filed as deferred must actually be fixed RIGHT NOW" + є challenge ("i call bullshit... it worked fine before") + final є ruling ("USE THE FUCKING NATIVE GLYPH") + safety nets 01:10/06:15 + full overnight autonomy.
+- **є truth (adversarial re-forensics, glyph-truth)**: font file NEVER changed (one blob ever, byte-identical to landing); "before" = before 2026-07-15, when login showed a wordmark IMAGE — no live CyGrotesk є ever rendered there; native є misreads as с at heading size, carve-out read as glued glyph. Owner ruled native. Shipped (f5fd805).
+- **Debt wave, 6 units, all integrated**: trivia (cfg WHY ×10, cohort-seed conflict targets, implementation_plan archived) `29b1766`; native є `f5fd805`; **IP-dimension OTP rate limiting** (otp_ip_requests table, ConnectInfo extraction with honest no-proxy reasoning, ×10 NAT-scaled limits pinned in tests, 80 tests, mutation-check bite evidence) `f27282d`; css-debt (disabled-link contrast 2.07→7.02:1 via opacity pin; **toast column alignment** — one spec-FAIL cycle: the admin override was INERT, var() can't inherit across sibling subtrees; token hoisted to :root, alignment 128px→1-2px measured) `38dadbf`; **capture-debt** (geometric layout gate on every capture INCLUDING section crops after one spec-FAIL cycle; SC-02 failed-SMS badge via test-mode sentinel — my DB-seed suggestion was factually impossible, report.failed is in-memory; terminal-season create-form crop; page.clock honestly closed: pauseAt vs install root-caused, leaving-frame capture structurally impossible — compositor animation + paintSettle; the new gate caught a REAL 33px mobile overflow on run one, fixed) `db24ec0`; debt-flake **NO-OP** (2 clean runs + git archaeology: toBeEnabled hardening tried & reverted 4× in 2026-06; bare-click is the settled state).
+- **Infra crisis handled solo**: 5 concurrent builds hit ENOSPC (58Mi free) → freed 24.2GiB (main debug target + stale baseline); the near-zero-disk window corrupted Docker's overlay2/containerd metadata → container lied "Up", TCP refused → hard daemon restart (soft quit hung), Postgres verified intact, DB_BACK broadcast. Two worktree-assignment collisions (fix-glyph landed in ratelimit's worktree — patch-extract/restore/re-home; impl-v3 detected the same trap ITSELF and self-made a worktree).
+- **V3 desktop composition (opus designer + opus implementer)**: one-measure-per-surface (auth 384px, home 512px column, centered composition — spanning a centered column IS centered), postcard aspect-ratio 3/2 floor with content-yield, invariantly-centered meta row. Measured: painted-ink center 640.0 on EVERY home state (was −94px), OTP 352px on-axis (was 144px at −136), zero sibling width discrepancy (was 230px), postcard 1.500. Two empirical CSS defects found: min-height:fit-content DEFEATS an aspect-ratio floor (auto already floors at content); an unopened comment terminator silently folded prose into a selector killing a rule while ALL gates stayed green — caught only by measuring. Spec PASS (owner-verbatim bar) + quality YES → `9f4d128`.
+- **Final gates at 9f4d128**: full E2E 118/2/0, visual 44/44, pristine 227-shot set, walk.html regenerated (35 states, 227/227 verified).
+
+### Decisions
+| Decision | Context | Rationale |
+|----------|---------|-----------|
+| Native є ships, carve-out deleted | Owner ruling after adversarial forensics | acceptance authority; forensics gave the honest trade (wrong-word misread vs weight seam) and owner chose |
+| Debt = fix EVERYTHING now, incl. pre-session items | Owner: "RIGHT NOW" | IP rate-limiting, geometric gate, both capture gaps, css pair, trivia — all shipped; only plugin-side oath hook (outside repo) and є-commission (external, money) remain |
+| V9 3.4px residual accepted | token (32px) vs predicted 58.8px | ad-hoc 35.4px value forbidden by protocol; prediction used wrong leading arithmetic |
+| debt-flake no-op accepted | 4× reverted prior experiments + no repro | unfalsified hardening is noise |
+| V2 governs blocks, not buttons in a centred row | literal read unsatisfiable | row is the composition unit (V4 at delta 0.0) |
+| Escalated debt-capture prematurely; work was justified | 2 silent probes + growing src/ footprint | its mechanism required the files; sentinel scoped correctly after self-caught OTP breakage — verify footprint-vs-progress before threats |
+
+### Failures
+| Failure | Root cause | Correction |
+|---------|-----------|------------|
+| ENOSPC → Docker containerd corruption | 5 concurrent release builds + 22G stale main target | freed 24.2G; hard daemon restart; lesson: budget disk before parallel build waves |
+| Toast admin override inert (spec-FAIL) | var() defined in a sibling subtree scope | token hoisted to :root; reviewer's Playwright repro = the catch; computed-style probes now part of review method |
+| Geometric gate skipped section crops (spec-FAIL) | second .screenshot() call site | wired both; docstring honesty restored |
+| fix-glyph worked in ratelimit's worktree | platform put it in the session's default CWD | patch-extract/restore/re-home; impl-v3 later self-avoided the same trap |
+| My SC-02 seed suggestion impossible | report.failed is in-memory, no row exists | implementer verified-then-designed the sentinel wrapper instead; briefs should suggest, not prescribe, mechanisms |
+| Tailwind build broken by an apostrophe in a CSS comment | v4.1.10 treats ' in block comments as string open | prose-safe comments; noted in components.css |
+
+### Working State
+- main @ `9f4d128`, **60 commits ahead of origin, UNPUSHED — owner pushes**. Clean tree except reference docs (final sweep pending in this checkpoint). Worktrees: only the stale locked otp-ip-ratelimit platform worktree (branch pre-rebase copy; integrated content lives on main — safe to remove when platform unlocks).
+- Suite: 46 capture tests / 120 total E2E (118/2/0 full); geometric gate live on all captures; 227-shot pristine set + walk.html @ 9f4d128.
+- Owner's morning queue: re-walk (auth + home V3 render + two new admin states), push call, remaining unwalked sections (admin detail, onboarding, global passes).
+- Deferred list after sweep: oath hook (plugin-side), є glyph commission (optional upgrade), landing-repo raw є (other repo) — everything else fixed tonight.
